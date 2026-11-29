@@ -1,3 +1,4 @@
+import { createWhitePineTuftGeometry } from "./whitePineTuftGeometry.ts";
 import { createStarryHeadGeometry } from "./starryHeadGeometry.ts";
 import { createLanternBellGeometry } from "./lanternGeometry.ts";
 
@@ -1000,7 +1001,7 @@ export class ThreeStudio {
 
     let hitRadius: number;
     let exactHitGeometry: THREE.BufferGeometry | undefined;
-    if (organ.kind === "leaf") {
+    if (organ.kind === "leaf" && appearance.leaf.form !== "needle-tuft") {
       const draw: LeafDrawOptions = {
         pinnate: this.options.pinnateDraw,
         fanLeaf: graph.generatorVersion === "foliage-fan-v1"
@@ -1039,6 +1040,15 @@ export class ThreeStudio {
         exactHitGeometry = mergeGeometries([leaf.geometry, vein.geometry, ...(reverseVein ? [reverseVein.geometry] : [])])!;
       }
       hitRadius = appearance.leaf.hitRadius;
+    } else if (organ.kind === "leaf") {
+      const brush = new THREE.Mesh(createWhitePineTuftGeometry(seed),
+        bodyMaterial(appearance.leaf.color, appearance.leaf.roughness, true, next => next.leaf.color));
+      brush.castShadow = !pending;
+      group.add(brush);
+      // The gaps between needles stay empty; every real hit goes to the
+      // supporting shoot and whole pad, with no separately editable needles.
+      exactHitGeometry = brush.geometry.clone();
+      hitRadius = 0;
     } else if (organ.kind === "bloom") {
       const firstBloomChild = group.children.length;
       const bloom = appearance.bloom;

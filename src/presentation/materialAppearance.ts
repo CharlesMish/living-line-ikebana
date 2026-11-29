@@ -8,7 +8,7 @@ export interface MaterialAppearance {
   readonly branchColors: Readonly<Record<BranchKind, number>>;
   readonly stemRoughness: number;
   readonly leaf: Readonly<{
-    form: LeafForm; color: number; veinColor: number; roughness: number;
+    form: LeafForm | "needle-tuft"; color: number; veinColor: number; roughness: number;
     hitRadius: number; hitCenterY: number;
     /** Use only the exact visible surfaces for deeply notched new blades. */
     surfacePicking?: boolean;
@@ -232,6 +232,14 @@ const lanternSpray: MaterialAppearance = Object.freeze({
 });
 const appearances: Readonly<Record<string, MaterialAppearance>> = Object.freeze({
   "one-branch-v1": flowering,
+  "japanese-white-pine-v1": Object.freeze({
+    branchColors: Object.freeze({ trunk: 0x645342, lateral: 0x78644f,
+      twig: 0x78644f, pedicel: 0x796d56, petiole: 0x796d56 }),
+    stemRoughness: 0.94,
+    leaf: Object.freeze({ form: "needle-tuft", color: 0x688e78, veinColor: 0x8ca997, roughness: 0.78,
+      hitRadius: 0, hitCenterY: 0, surfacePicking: true }),
+    bloom: flowering.bloom,
+  }),
   "leafy-shoot-v1": leafy,
   "lobed-leaf-v1": lobedLeaf,
   "violet-sprig-v1": violetSprig,

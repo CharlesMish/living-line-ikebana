@@ -1,3 +1,4 @@
+import { createJapaneseWhitePine, WHITE_PINE_ID, WHITE_PINE_VERSION } from "./japaneseWhitePine.ts";
 import { createParasolLeaf, PARASOL_LEAF_VERSION } from "./parasolLeaf.ts";
 import { createStarryPincushionV2, STARRY_PINCUSHION_V2_VERSION } from "./starryPincushionV2.ts";
 import { createStarryPincushion, STARRY_PINCUSHION_VERSION } from "./starryPincushion.ts";
@@ -57,6 +58,11 @@ export type MaterialInsertionPreparation =
         | "generator-version-mismatch";
       readonly materialId: string;
     };
+
+export type MaterialStudy = "white-pine";
+const whitePine = Object.freeze({ materialId: WHITE_PINE_ID, generator: Object.freeze({
+  generatorVersion: WHITE_PINE_VERSION, generate: createJapaneseWhitePine,
+}) });
 
 const oneBranchV1: GeneratorDefinition = Object.freeze({
   generatorVersion: GENERATOR_VERSION,
@@ -145,6 +151,7 @@ const lanternSprayV1: GeneratorDefinition = Object.freeze({ generatorVersion: LA
 // an additive source change here; adding a tray material points it at one of
 // those durable generator definitions.
 const generatorRegistry: readonly GeneratorDefinition[] = Object.freeze([
+  whitePine.generator,
   oneBranchV1,
   leafyShootV1,
   bareBranchV1,
@@ -212,10 +219,14 @@ export function isSupportedGeneratorVersion(generatorVersion: string): boolean {
   return getGeneratorDefinition(generatorVersion) !== null;
 }
 
-export function getMaterialDefinitions(): readonly MaterialDefinition[] { return materialCatalog; }
+const whitePineStudyCatalog = Object.freeze([...materialCatalog, whitePine]);
 
-export function getMaterialDefinition(materialId: string): MaterialDefinition | null {
-  return materialCatalog.find((definition) => definition.materialId === materialId) ?? null;
+export function getMaterialDefinitions(study?: MaterialStudy): readonly MaterialDefinition[] {
+  return study === "white-pine" ? whitePineStudyCatalog : materialCatalog;
+}
+
+export function getMaterialDefinition(materialId: string, study?: MaterialStudy): MaterialDefinition | null {
+  return getMaterialDefinitions(study).find((definition) => definition.materialId === materialId) ?? null;
 }
 
 /**
@@ -227,8 +238,9 @@ export function prepareMaterialInsertion(
   materialId: string,
   ordinal: number,
   base: Vec3,
+  study?: MaterialStudy,
 ): MaterialInsertionPreparation {
-  const material = getMaterialDefinition(materialId);
+  const material = getMaterialDefinition(materialId, study);
   if (!material) return { ok: false, reason: "unknown-material", materialId };
   if (!isSupportedGeneratorVersion(material.generator.generatorVersion)) {
     return { ok: false, reason: "unsupported-generator-version", materialId };

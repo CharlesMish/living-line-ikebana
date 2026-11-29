@@ -1,3 +1,4 @@
+import { WHITE_PINE_VERSION } from "../core/japaneseWhitePine.ts";
 import { PARASOL_LEAF_VERSION } from "../core/parasolLeaf.ts";
 import type { Branch, CutPlan, OrganKind, PlantGraph } from "../core/types.ts";
 
@@ -38,7 +39,10 @@ export function cutCue(graph: PlantGraph, plan: CutPlan, acquired: boolean): Cra
     if (organ?.active) counts[organ.kind] += 1;
   }
   const parts: string[] = [];
-  if (counts.leaf) parts.push(`${counts.leaf} ${counts.leaf === 1 ? "leaf" : "leaves"}`);
+  if (counts.leaf) {
+    const tuft = graph.generatorVersion === WHITE_PINE_VERSION;
+    parts.push(`${counts.leaf} ${tuft ? (counts.leaf === 1 ? "needle tuft" : "needle tufts") : (counts.leaf === 1 ? "leaf" : "leaves")}`);
+  }
   if (counts.bloom) parts.push(`${counts.bloom} ${counts.bloom === 1 ? "flower" : "flowers"}`);
   // A parasol leaf's `bud` organ is a furled leaf, never a flower bud.
   const furled = graph.generatorVersion === PARASOL_LEAF_VERSION;

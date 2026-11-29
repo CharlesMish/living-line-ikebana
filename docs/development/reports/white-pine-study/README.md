@@ -1,0 +1,13 @@
+# Japanese white pine · a playable material study
+
+Can a single low woody cutting hold a patch of dark green when a flat leaf would turn edge-on? This is one candidate for that role. The ordinary tray retains all 21 cuttings.
+
+**Play:** Open the build with `?study=white-pine`. Japanese white pine is already on the source card. Drag it to the pins; append `&placeTap=1` for the tap alternative. Materials still offers the rest of the tray. The working bowl, Garden, display and telemetry use study keys with no fallback to player data. A Garden backup that contains pine can only be imported into the study. An explicitly prepared review standalone can opt in by default; `?study=off` opens ordinary play in that build.
+
+**Try it in a bowl:** Pair it with silver seed and a few berries, looking from Front, then ¾. Turn the pine a quarter turn; see whether the brush still reads and whether the exposed intervals of wood leave enough air around its companion. Cut the leader just past the second fork. Its terminal tuft goes; both lower tufts retain their places. Undo, then try pruning one side shoot instead. The useful question is whether you'd reach for this bough over leafy shoot or bare branch when making the arrangement. First-person pencil and phone feel need a physical device.
+
+**Botanical reference:** The Morton Arboretum's [Japanese white pine](https://mortonarb.org/plant-and-protect/trees-and-plants/japanese-white-pine/) describes the short, blue-green, five-needle clusters of *Pinus parviflora*. The study interprets these at bowl scale with rounded, unequal brushes on three actual shoot ends. It is a cut bough, not a miniature tree.
+
+**Implementation:** `japanese-white-pine-v1` uses the existing graph format. Three transported leaf organs anchor needle brushes to a crooked woody leader and two laterals. Prune counts each brush as one needle tuft. Needles have no independent editing or overlap target. Each seated identity is deterministic, edits use the ordinary solver, and a cut only removes foliage attached beyond it. No live material is replaced, nor are graph, gesture, collision or save rules revised. Earlier builds do not know this generator version.
+
+**Automated checks:** `tests/core/japaneseWhitePine.test.ts` follows three seeds through Aim, Bend, Turn, pruning, unaffected attachment locations and save round-trip. `tests/app/whitePineStudy.test.ts` checks ordinary opt-in/opt-out, keys, insertion, cancellation, a committed cut, Undo, reload, and Garden backup isolation. See also the renderer's tuft geometry and picking tests. These checks do not assess subjective density or stylus feel.

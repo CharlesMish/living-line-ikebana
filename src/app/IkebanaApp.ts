@@ -28,6 +28,7 @@ import {
   type PlantGraph,
   type Vec3,
 } from "../core/index.ts";
+import { WHITE_PINE_ID } from "../core/japaneseWhitePine.ts";
 import {
   TransactionCoordinator,
   type CancelReason,
@@ -99,6 +100,7 @@ import { GardenUI } from "./gardenUI.ts";
 import { clearLastWorkbenchFixtureLoad, fixtureLoadIdentitiesMatch, getLastWorkbenchFixtureLoad } from "./workbench.ts";
 import { createWorkbenchReport, describeWorkbenchCaptureEnvironment } from "./workbenchReport.ts";
 
+import { installWhitePineCard } from "./whitePineStudy.ts";
 import { placePointerKind, placePointerTravel } from "./placeTap.ts";
 import { CraftSound } from "./sound.ts";
 import { cutCue, shapeCue } from "./craftCues.ts";
@@ -366,13 +368,17 @@ export class IkebanaApp {
     // pass itself. clear() above already leaves the cache primed (empty);
     // this call is what primes it from storage on an ordinary load.
     this.telemetryStore.prime();
+    if (this.config.materialStudy === "white-pine") {
+      document.title = "Living Line · Japanese white pine study";
+      installWhitePineCard(root);
+    }
     this.ui = createUIBindings({
       root,
       placeTap: this.config.placeTap,
       initialState: {
         bendVariant: uiVariant(this.bendVariant),
         bendStationsMode: this.bendStationsMode,
-        selectedMaterialId: getMaterialDefinitions()[0]?.materialId ?? "flowering-branch",
+        selectedMaterialId: this.config.materialStudy === "white-pine" ? WHITE_PINE_ID : getMaterialDefinitions()[0]?.materialId ?? "flowering-branch",
       },
     });
     this.canvas = document.createElement("canvas");
@@ -385,7 +391,7 @@ export class IkebanaApp {
     const initial = this.loadInitialDocument(this.initialSaved);
     this.replaceCoordinator(initial.plants, initial.successfulPlantOrdinal);
     if (!this.config.fresh && this.initialSaved) { this.restoreCamera(this.initialSaved.camera); this.cameraIsFree = true; }
-    this.gardenUI = new GardenUI(root, new SceneGardenStore(this.storageKeys.garden, this.storageKeys.legacyGarden), {
+    this.gardenUI = new GardenUI(root, new SceneGardenStore(this.storageKeys.garden, this.storageKeys.legacyGarden, undefined, this.config.materialStudy), {
       pause: () => this.pauseForGarden(),
       snapshot: () => this.arrangementSnapshot(),
       thumbnail: () => this.studio.captureThumbnail(),
@@ -501,9 +507,9 @@ export class IkebanaApp {
         ? "Saved work could not be opened."
         : this.bendStationsMode === "excluded"
           ? "Bend stations stay off while touch bend is active."
-          : this.restored
-            ? "Your arrangement is here."
-            : "Place a cutting.",
+          : this.config.materialStudy === "white-pine"
+            ? (this.restored ? "Your pine study bowl is here." : "White pine study · Place a cutting in this separate bowl.")
+            : this.restored ? "Your arrangement is here." : "Place a cutting.",
       this.loadWarning ? "warning" : "quiet",
     );
     this.measureStage();
@@ -2191,6 +2197,7 @@ export class IkebanaApp {
     const prepared = prepareMaterialInsertionForApp(
       materialId,
       this.coordinator.getDebugState().successfulPlantOrdinal,
+      this.config?.materialStudy,
     );
     if (!prepared.ok) {
       this.ui.setStatus(
@@ -2291,7 +2298,7 @@ export class IkebanaApp {
     this.ui.setState({
       canUndo: !this.workingSession && this.coordinator.canUndo(),
       canRemove: !this.workingSession && debug.posture === "arrange" && Boolean(selectedPlantId),
-      selectedCuttingName: selectedGraph ? getMaterialDefinitions().find(material => material.generator.generatorVersion === selectedGraph.generatorVersion)?.materialId.replaceAll("-", " ") ?? "cutting" : null,
+      selectedCuttingName: selectedGraph ? getMaterialDefinitions(this.config?.materialStudy).find(material => material.generator.generatorVersion === selectedGraph.generatorVersion)?.materialId.replaceAll("-", " ") ?? "cutting" : null,
       bendStationsMode: this.bendStationsMode,
       bendStationChoices: showStationChoices ? stations.map((station) => station.id) : [],
       bendStationSelected: showStationChoices && stationBranch

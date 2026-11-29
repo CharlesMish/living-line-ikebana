@@ -47,6 +47,7 @@ const SUCCULENT: StemCharacter = Object.freeze({ tipRatio: 0.7, power: 1.6, wave
 const CHARACTERS: Readonly<Record<string, StemCharacter>> = Object.freeze({
   "one-branch-v1": WOODY,
   "bare-branch-v1": WOODY,
+  "japanese-white-pine-v1": WOODY,
   "berry-twig-v1": WOODY,
   "lobed-leaf-v1": Object.freeze({ ...WOODY, tipRatio: 0.42, collar: 0.16 }),
   "reed-v1": GRASS,

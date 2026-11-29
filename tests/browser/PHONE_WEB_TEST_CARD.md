@@ -84,6 +84,17 @@ Inspect the built page once before physical play. All items are required.
 
 `lostpointercapture` needs one nuance: after an ordinary `pointerup`, commit and finish happen first, so the later implicit capture loss is a no-op. Capture lost while a transaction is still active is cancellation.
 
+## Optional · Shape one reed
+
+After a working edit, open **Studio → Guide → Shape one reed**. Lean the upper
+stem, choose **Bend** and drag its pale point; under **Step Back**, drag empty
+space until the curve looks different. The three prompts may be revisited in
+any order. On iPad, compare finger and Pencil on the stem and point; record
+actual grabs, misses and the visible curve, not a presumed Pencil advantage.
+Return during a grab (use a second finger), then lift the first finger. Check
+the original bowl, camera and last Undo. Repeat the lesson and reload while
+looking at the reed: only the last saved working bowl should reopen.
+
 ## Ten-minute craft path
 
 For the single-branch presentation experiment, also check:

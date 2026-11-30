@@ -4,7 +4,8 @@ import * as THREE from "three";
  * +Y follows the stalk. Radial rings preserve actual missing notch triangles.
  * This is geometry, not an alpha-cutout or five overlapping miniature leaves.
  */
-const KNOT_Y = 0.16;
+export const LOBED_PALM_Y = 0.16;
+const KNOT_Y = LOBED_PALM_Y;
 const RADIAL_STEPS = 4;
 const OUTLINE: readonly (readonly [number, number])[] = [
   [-180, 0.16], [-146, 0.18], [-124, 0.3], [-108, 0.55],
@@ -87,11 +88,36 @@ export function createLobedLeafGeometry(seed = 0): THREE.BufferGeometry {
   return finishGeometry("living-line/lobed-leaf", positions, colors, uvs, indices);
 }
 
+/** Boundary stations for the five primary veins, ordered from left to right. */
+const VEIN_TIP_INDICES = VEIN_TIPS.map(angle => OUTLINE.findIndex(([degrees]) => degrees === angle) * 3);
+export function lobedPrimaryTips(seed: number): THREE.Vector2[] {
+  const outline = lobedLeafOutline(seed);
+  return VEIN_TIP_INDICES.map(index => outline[index]!);
+}
+
+/** Primary and secondary veins in the XY plan of the palmate blade. */
+export function forEachLobedRib(seed: number, ribbon: (from: THREE.Vector2, to: THREE.Vector2, width: number) => void) {
+  const boundary = lobedLeafOutline(seed);
+  ribbon(new THREE.Vector2(0, 0.015), new THREE.Vector2(0, KNOT_Y), 0.0038);
+  for (const tipIndex of VEIN_TIP_INDICES) {
+    const tip = boundary[tipIndex]!;
+    const origin = new THREE.Vector2(0, KNOT_Y);
+    ribbon(origin, origin.clone().lerp(tip, 0.94), 0.0035);
+    for (const fraction of [0.42, 0.65]) {
+      for (const side of [-1, 1]) {
+        const sideTip = boundary[(tipIndex + side * 3 + boundary.length) % boundary.length]!;
+        const from = origin.clone().lerp(tip, fraction);
+        const to = origin.clone().lerp(sideTip, fraction + 0.17);
+        ribbon(from, to, 0.0013);
+      }
+    }
+  }
+}
+
 /** Five primary palmate veins, with fine secondary ribs inside each lobe.
  * All are subordinate raised ribbons, never separate acquisition targets.
  */
 export function createLobedLeafVeinGeometry(seed = 0): THREE.BufferGeometry {
-  const boundary = lobedLeafOutline(seed);
   const positions: number[] = [], colors: number[] = [], uvs: number[] = [], indices: number[] = [];
   const ribbon = (from: THREE.Vector2, to: THREE.Vector2, width: number) => {
     const direction = to.clone().sub(from);
@@ -114,21 +140,7 @@ export function createLobedLeafVeinGeometry(seed = 0): THREE.BufferGeometry {
       indices.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
     }
   };
-  ribbon(new THREE.Vector2(0, 0.015), new THREE.Vector2(0, KNOT_Y), 0.0038);
-  for (const angle of VEIN_TIPS) {
-    const tipIndex = OUTLINE.findIndex(([degrees]) => degrees === angle) * 3;
-    const tip = boundary[tipIndex]!;
-    const origin = new THREE.Vector2(0, KNOT_Y);
-    ribbon(origin, origin.clone().lerp(tip, 0.94), 0.0035);
-    for (const fraction of [0.42, 0.65]) {
-      for (const side of [-1, 1]) {
-        const sideTip = boundary[(tipIndex + side * 3 + boundary.length) % boundary.length]!;
-        const from = origin.clone().lerp(tip, fraction);
-        const to = origin.clone().lerp(sideTip, fraction + 0.17);
-        ribbon(from, to, 0.0013);
-      }
-    }
-  }
+  forEachLobedRib(seed, ribbon);
   return finishGeometry("living-line/lobed-leaf-veins", positions, colors, uvs, indices);
 }
 

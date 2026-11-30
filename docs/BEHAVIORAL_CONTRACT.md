@@ -616,10 +616,14 @@ changes: the `single-flower-v1` generator, fixture, frame, scale, 0.7 acquisitio
 envelope, supporting-pedicel station and direct-head tilt law remain unchanged.
 Its Natural / Warm rose / Soft lilac recipes retain their IDs and colors.
 
-Lobed leaf keeps its front shape, color variation and front vein buffers. Its
-reverse uses a quieter, paler material response and its own surface-following
-veins. This does not fill notch gaps or change the canonical leaf, attachment,
-picking law or botanical tone IDs.
+Lobed leaf retains the XY silhouette, color variation and petiole seam of its
+five-lobed blade. In the natural surface draw, those five primary veins rise
+together and their distal lobes recurve by different amounts. Violet sprig’s
+small divided leaves receive a shallower version; Starry pincushion keeps its
+previous surface. The reverse stays quieter and paler. On recurved blades,
+front and reverse vein ribbons follow each rendered facet; acquisition still
+uses the final surface and leaves all notch gaps empty. Canonical leaf, seed,
+attachment, botanical tones and the authored baseline draw are unchanged.
 
 Broad leaf has one persistent petiole/midrib branch and a derived continuous
 lamina. The lamina follows transported material frames through Aim and Bend.

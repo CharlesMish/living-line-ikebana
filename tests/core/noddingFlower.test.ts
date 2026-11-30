@@ -1,4 +1,4 @@
-import { createNoddingFlowerV2, NODDING_FLOWER_V2_VERSION } from "../../src/core/index.ts";
+import { createNoddingFlowerV3, NODDING_FLOWER_V3_VERSION } from "../../src/core/index.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import fixture from "../../fixtures/plant-1-nodding-flower-v1.json";
@@ -55,8 +55,8 @@ test("nodding-flower catalog entry is additive and leaves the reference fixtures
   const material = getMaterialDefinition("nodding-flower");
   assert.ok(material);
   assert.equal(material.materialId, "nodding-flower");
-  assert.equal(material.generator.generatorVersion, NODDING_FLOWER_V2_VERSION);
-  assert.equal(material.generator.generate, createNoddingFlowerV2);
+  assert.equal(material.generator.generatorVersion, NODDING_FLOWER_V3_VERSION);
+  assert.equal(material.generator.generate, createNoddingFlowerV3);
 
   const flowering = toCanonicalPlantGraph(createFloweringBranch("plant-1", 8278, BASE));
   assert.equal(flowering.generatorVersion, floweringFixture.generatorVersion);
@@ -125,7 +125,7 @@ test("nodding-flower-v1 is deterministic, valid, and fixture-identical at seed 8
   if (!prepared.ok) return;
   assert.equal(prepared.seed, 8278);
   assert.deepEqual(JSON.parse(serializePlantGraph(createNoddingFlower("plant-1", 8278, BASE))), fixture);
-  assert.equal(prepared.graph.generatorVersion, NODDING_FLOWER_V2_VERSION);
+  assert.equal(prepared.graph.generatorVersion, NODDING_FLOWER_V3_VERSION);
   assert.equal("materialId" in prepared.graph, false);
 });
 

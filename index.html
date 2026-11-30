@@ -103,6 +103,7 @@
           </div>
 
           <div class="material-dock">
+            <div class="source-and-stock">
             <button
               id="selected-cutting"
               class="material-card"
@@ -136,6 +137,14 @@
                 <i></i><i></i><i></i>
               </span>
             </button>
+            <label class="reed-stock-field" hidden>Length
+              <select id="reed-stock" aria-label="Next reed length" data-testid="reed-stock">
+                <option value="mixed">Mixed</option>
+                <option value="short">Short</option>
+                <option value="tall">Tall</option>
+              </select>
+            </label>
+            </div>
             <div class="material-menu">
               <button
                 id="materials-toggle"
@@ -463,8 +472,8 @@
               <span class="material-grip" aria-hidden="true"><i></i><i></i><i></i></span>
             </template>
             <template id="material-template-reed" data-material-label="reed">
-              <svg class="cutting-silhouette" viewBox="0 0 300 72" aria-hidden="true" focusable="false">
-                <path class="cutting-stem" d="M146 66 C144 48 149 28 158 6" />
+              <svg class="cutting-silhouette reed-stock-profile" viewBox="0 0 30 64" aria-hidden="true" focusable="false">
+                <path class="cutting-stem" data-reed-profile d="" />
               </svg>
               <span class="material-copy">
                 <span class="material-name">Reed</span>

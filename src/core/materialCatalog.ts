@@ -21,7 +21,7 @@ import { createFlowerVolume, FLOWER_VOLUME_VERSION } from "./flowerVolume.ts";
 import { createCompactFlower, COMPACT_FLOWER_VERSION } from "./compactFlower.ts";
 import { createFloweringBranch, successfulSeatIdentity } from "./generator.ts";
 import { createLeafyShoot, LEAFY_SHOOT_VERSION } from "./leafyShoot.ts";
-import { createReed, REED_VERSION } from "./reed.ts";
+import { createReed, createShortReed, createTallReed, REED_VERSION, SHORT_REED_VERSION, TALL_REED_VERSION, type ReedStock } from "./reed.ts";
 import { createSingleFlower, SINGLE_FLOWER_VERSION } from "./singleFlower.ts";
 import type { Vec3 } from "./math.ts";
 import { GENERATOR_VERSION, type PlantGraph } from "./types.ts";
@@ -83,6 +83,14 @@ const singleFlowerV1: GeneratorDefinition = Object.freeze({
 const reedV1: GeneratorDefinition = Object.freeze({
   generatorVersion: REED_VERSION,
   generate: createReed,
+});
+
+// Additional source stock for one tray identity, never additional tray entries.
+const shortReed: MaterialDefinition = Object.freeze({
+  materialId: "reed", generator: Object.freeze({ generatorVersion: SHORT_REED_VERSION, generate: createShortReed }),
+});
+const tallReed: MaterialDefinition = Object.freeze({
+  materialId: "reed", generator: Object.freeze({ generatorVersion: TALL_REED_VERSION, generate: createTallReed }),
 });
 
 const flowerVolumeV1: GeneratorDefinition = Object.freeze({
@@ -149,7 +157,7 @@ const generatorRegistry: readonly GeneratorDefinition[] = Object.freeze([
   leafyShootV1,
   bareBranchV1,
   singleFlowerV1,
-  reedV1,
+  reedV1, shortReed.generator, tallReed.generator,
   flowerVolumeV1,
   archingTrailerV1,
   foliageFanV1,
@@ -230,6 +238,16 @@ export function prepareMaterialInsertion(
 ): MaterialInsertionPreparation {
   const material = getMaterialDefinition(materialId);
   if (!material) return { ok: false, reason: "unknown-material", materialId };
+  return prepareWithDefinition(material, ordinal, base);
+}
+
+export function prepareReedStockInsertion(stock: ReedStock, ordinal: number, base: Vec3): MaterialInsertionPreparation {
+  if (stock === "mixed") return prepareMaterialInsertion("reed", ordinal, base);
+  return prepareWithDefinition(stock === "short" ? shortReed : tallReed, ordinal, base);
+}
+
+function prepareWithDefinition(material: MaterialDefinition, ordinal: number, base: Vec3): MaterialInsertionPreparation {
+  const { materialId } = material;
   if (!isSupportedGeneratorVersion(material.generator.generatorVersion)) {
     return { ok: false, reason: "unsupported-generator-version", materialId };
   }

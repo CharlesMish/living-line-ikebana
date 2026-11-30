@@ -1168,6 +1168,38 @@ noscript {
   .app-shell[data-place-tap="true"] .bend-stations,
   .app-shell[data-place-tap="true"] .bend-stations-note { grid-column: 1 / -1; grid-row: 3; }
 }
+/* Only a reed has stock choices. Keep the source button and selector siblings
+   so neither touch nor keyboard selection can accidentally seat the cutting. */
+.source-and-stock { display: contents; }
+.reed-stock-field[hidden] { display: none; }
+.source-and-stock:has(.reed-stock-field:not([hidden])) {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .25rem; min-width: 0; align-items: stretch;
+}
+.reed-stock-field {
+  display: grid; position: relative; align-content: start; pointer-events: none;
+  padding: .22rem .45rem; border: 1px solid var(--line); border-radius: .7rem;
+  background: var(--paper-solid); color: var(--ink); font-size: .68rem;
+}
+.reed-stock-field select {
+  position: absolute; inset: 0; width: 100%; min-height: 44px; padding: .8rem .1rem 0 .35rem;
+  color: inherit; background: transparent; border: 0; border-radius: inherit; font: 600 .8rem/1.2 system-ui; pointer-events: auto;
+}
+.reed-stock-field { min-width: 3.5rem; min-height: 2.75rem; box-sizing: border-box; }
+.material-card .reed-stock-profile { display: block; width: 1.55rem; height: 2.55rem; justify-self: center; }
+.reed-stock-profile .cutting-stem { stroke-width: 1.7; }
+@media (max-width: 640px) {
+  .material-card[data-material-id="reed"] { grid-template-columns: auto minmax(0, 1fr); gap: .25rem; }
+  .material-card[data-material-id="reed"] .material-grip { display: none; }
+  .material-dock:has(.reed-stock-field:not([hidden])) { flex-basis: 100%; grid-template-columns: minmax(0, 1fr) auto; }
+}
+@media (min-width: 481px) and (max-width: 640px) {
+  .app-shell[data-place-tap="true"] .material-dock:has(.reed-stock-field:not([hidden])) { grid-template-columns: minmax(0, 1fr) auto auto; }
+}
+@media (max-width: 480px) {
+  .app-shell[data-place-tap="true"] .source-and-stock:has(.reed-stock-field:not([hidden])) { grid-column: 1; grid-row: 2; }
+  .app-shell[data-place-tap="true"] .source-and-stock .material-card[data-material-id="reed"] { grid-column: 1; grid-row: 1; }
+}
+
 /* Respect native/explicit visibility even on components with display layouts. */
 .garden-host [hidden], #workbench-open[hidden] { display: none !important; }
 

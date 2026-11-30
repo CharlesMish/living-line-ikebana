@@ -282,6 +282,7 @@ button:focus-visible {
 .edit-options { max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 8rem); overflow-y: auto; overscroll-behavior: contain; }
 .cutting-turn-actions, .cutting-recovery-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .25rem; }
 .edit-options .cutting-turn-actions button, .edit-options .cutting-recovery-actions button { border: 1px solid var(--line); text-align: center; min-height: 44px; }
+#twist-organ-actions[hidden] { display: none; }
 .cutting-turn-heading #turn-cutting-label { font-weight: 600; }
 .edit-options button {
   display: block;

@@ -706,6 +706,9 @@ preview, changed preview bounds, blur, hiding the page, resize, graphics loss,
 panel switches and closing discard an unfinished detail press. Escape while
 choosing cancels that choice before closing the dialog. Selecting a detail does
 not save the working bowl or Garden, consume an ordinal, or change a plant.
+### Facing one attached part
+In Arrange / Shape, an ordinary release on a flower, organ-backed leaf, or silver-seed disc makes that exact part available in Edit. Twist left/right turns only that organ by 15° around the local tangent of its supporting stalk at its attachment. It changes the saved organ spin, never its location, the angle to its own stalk, another organ, branch points, material frames, or seat ordinal. Whole-cutting Turn and the existing single-flower Aim remain separate. The selection is temporary, scoped to its document, and never inferred from an adjacent stalk, a hover, or an interrupted press. A saved twist is one reversible named edit using prewrite-before-commit. A failed write preserves the graph and previous Undo. There is no additional save field or change to structural overlap protection.
+
 ### Violet cuttings — October 14 candidate
 
 `violet-sprig-v1` and `indigo-spire-v1` are additive durable generators. Their
@@ -774,8 +777,8 @@ untouched; the catalog only gains a final entry.
 - The stalk and the young stalk are ordinary Bend-eligible `trunk` and
   `lateral` records. The neck is a `petiole`: it aims and never bends. A press
   on the blade aims the neck by the existing surface-grip law, so it tilts the
-  blade about the stalk tip. There is no leaf-surface bending, axial roll,
-  per-rib edit or new handle.
+  blade about the stalk tip. Edit → Twist can roll the whole blade about the neck;
+  there is no leaf-surface bending, per-rib edit or new handle.
 - The young stalk attaches below the trunk's `0.62` minimum cut. A cut on the
   main stalk therefore removes the neck and open blade and always retains the
   furled leaf. A cut on the young stalk removes only the furled leaf. A cut on

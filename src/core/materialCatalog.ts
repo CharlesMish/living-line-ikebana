@@ -2,7 +2,7 @@ import { createParasolLeaf, PARASOL_LEAF_VERSION } from "./parasolLeaf.ts";
 import { createStarryPincushionV2, STARRY_PINCUSHION_V2_VERSION } from "./starryPincushionV2.ts";
 import { createStarryPincushion, STARRY_PINCUSHION_VERSION } from "./starryPincushion.ts";
 import { createSilverSeed, SILVER_SEED_VERSION } from "./silverSeed.ts";
-import { createLanternSpray, LANTERN_SPRAY_VERSION } from "./lanternSpray.ts";
+import { createLanternSpray, createLanternSprayV2, LANTERN_SPRAY_V2_VERSION, LANTERN_SPRAY_VERSION } from "./lanternSpray.ts";
 import { createVioletSprig, VIOLET_SPRIG_VERSION } from "./violetSprig.ts";
 import { createIndigoSpire, INDIGO_SPIRE_VERSION } from "./indigoSpire.ts";
 import { createBroadBlade, BROAD_BLADE_VERSION } from "./broadBlade.ts";
@@ -13,7 +13,7 @@ import { createFoliageFan, FOLIAGE_FAN_VERSION } from "./foliageFan.ts";
 import { createFernFrond, FERN_FROND_VERSION } from "./fernFrond.ts";
 import { createFernFrondV2, FERN_FROND_V2_VERSION } from "./fernFrondV2.ts";
 import { createBlossomSprayV2, BLOSSOM_SPRAY_V2_VERSION } from "./blossomSprayV2.ts";
-import { createNoddingFlowerV2, NODDING_FLOWER_V2_VERSION } from "./noddingFlowerV2.ts";
+import { createNoddingFlowerV2, createNoddingFlowerV3, NODDING_FLOWER_V2_VERSION, NODDING_FLOWER_V3_VERSION } from "./noddingFlowerV2.ts";
 import { createNoddingFlower, NODDING_FLOWER_VERSION } from "./noddingFlower.ts";
 import { createBerryTwig, BERRY_TWIG_VERSION } from "./berryTwig.ts";
 import { createBareBranch, BARE_BRANCH_VERSION } from "./bareBranch.ts";
@@ -129,6 +129,7 @@ const broadBladeV1: GeneratorDefinition = Object.freeze({ generatorVersion: BROA
 
 const fernFrondV2: GeneratorDefinition = Object.freeze({ generatorVersion: FERN_FROND_V2_VERSION, generate: createFernFrondV2 });
 const blossomSprayV2: GeneratorDefinition = Object.freeze({ generatorVersion: BLOSSOM_SPRAY_V2_VERSION, generate: createBlossomSprayV2 });
+const noddingFlowerV3: GeneratorDefinition = Object.freeze({ generatorVersion: NODDING_FLOWER_V3_VERSION, generate: createNoddingFlowerV3 });
 const noddingFlowerV2: GeneratorDefinition = Object.freeze({ generatorVersion: NODDING_FLOWER_V2_VERSION, generate: createNoddingFlowerV2 });
 
 const lobedLeafV1: GeneratorDefinition = Object.freeze({ generatorVersion: LOBED_LEAF_VERSION, generate: createLobedLeaf });
@@ -139,6 +140,7 @@ const indigoSpireV1: GeneratorDefinition = Object.freeze({ generatorVersion: IND
 const starryPincushionV1: GeneratorDefinition = Object.freeze({ generatorVersion: STARRY_PINCUSHION_VERSION, generate: createStarryPincushion });
 const silverSeedV1: GeneratorDefinition = Object.freeze({ generatorVersion: SILVER_SEED_VERSION, generate: createSilverSeed });
 const parasolLeafV1: GeneratorDefinition = Object.freeze({ generatorVersion: PARASOL_LEAF_VERSION, generate: createParasolLeaf });
+const lanternSprayV2: GeneratorDefinition = Object.freeze({ generatorVersion: LANTERN_SPRAY_V2_VERSION, generate: createLanternSprayV2 });
 const lanternSprayV1: GeneratorDefinition = Object.freeze({ generatorVersion: LANTERN_SPRAY_VERSION, generate: createLanternSpray });
 
 // Keep both registries private and immutable. Adding a persistent generator is
@@ -160,6 +162,7 @@ const generatorRegistry: readonly GeneratorDefinition[] = Object.freeze([
   fernFrondV2,
   blossomSprayV2,
   noddingFlowerV2,
+  noddingFlowerV3,
   compactFlowerV1,
   broadBladeV1,
   lobedLeafV1,
@@ -170,6 +173,7 @@ const generatorRegistry: readonly GeneratorDefinition[] = Object.freeze([
   silverSeedV1,
   parasolLeafV1,
   lanternSprayV1,
+  lanternSprayV2,
 ]);
 
 /**
@@ -190,7 +194,7 @@ const materialCatalog: readonly MaterialDefinition[] = Object.freeze([
   Object.freeze({ materialId: "arching-trailer", generator: archingTrailerV1 }),
   Object.freeze({ materialId: "foliage-fan", generator: foliageFanV1 }),
   Object.freeze({ materialId: "blossom-spray", generator: blossomSprayV2 }),
-  Object.freeze({ materialId: "nodding-flower", generator: noddingFlowerV2 }),
+  Object.freeze({ materialId: "nodding-flower", generator: noddingFlowerV3 }),
   Object.freeze({ materialId: "berry-twig", generator: berryTwigV1 }),
   Object.freeze({ materialId: "fern-frond", generator: fernFrondV2 }),
   Object.freeze({ materialId: "compact-flower", generator: compactFlowerV1 }),
@@ -201,7 +205,7 @@ const materialCatalog: readonly MaterialDefinition[] = Object.freeze([
   Object.freeze({ materialId: "starry-pincushion", generator: starryPincushionV1 }),
   Object.freeze({ materialId: "silver-seed", generator: silverSeedV1 }),
   Object.freeze({ materialId: "parasol-leaf", generator: parasolLeafV1 }),
-  Object.freeze({ materialId: "lantern-spray", generator: lanternSprayV1 }),
+  Object.freeze({ materialId: "lantern-spray", generator: lanternSprayV2 }),
 ]);
 
 export function getGeneratorDefinition(generatorVersion: string): GeneratorDefinition | null {

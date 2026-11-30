@@ -1,11 +1,25 @@
 import { sampleBranch } from "./arcLength.ts";
 import { addBranch, directionFromParent, makeChain } from "./generatorSupport.ts";
-import { vec3, type Vec3 } from "./math.ts";
+import { addScaled, lerp, normalize, vec3, type Vec3 } from "./math.ts";
 import { LANTERN_SPRAY_RESPONSE } from "./materialResponse.ts";
 import { Mulberry32 } from "./prng.ts";
 import { SCHEMA_VERSION, type Branch, type PlantGraph } from "./types.ts";
 
 export const LANTERN_SPRAY_VERSION = "lantern-spray-v1" as const;
+export const LANTERN_SPRAY_V2_VERSION = "lantern-spray-v2" as const;
+
+/** Even stock lengths, gradually turning from the outward takeoff toward the
+ * hanging tip. Gravity is an authored rest silhouette, never a live solver. */
+function weightedArc(base: Vec3, length: number, segments: number, takeoff: Vec3, arrival: Vec3): Vec3[] {
+  const start = normalize(takeoff), finish = normalize(arrival);
+  const points = [{ ...base }];
+  for (let i = 0; i < segments; i++) {
+    const u = (i + 0.5) / segments;
+    const direction = normalize(lerp(start, finish, u));
+    points.push(addScaled(points[i], direction, length / segments));
+  }
+  return points;
+}
 
 /**
  * Authored Sandersonia / paper-lantern-inspired arching spray, not a cultivar
@@ -14,10 +28,20 @@ export const LANTERN_SPRAY_VERSION = "lantern-spray-v1" as const;
  * arch retains proximal lanterns and individual lanterns can be thinned cleanly.
  */
 export function createLanternSpray(id: string, seed: number, base: Vec3): PlantGraph {
+  return generateSpray(id, seed, base, LANTERN_SPRAY_VERSION);
+}
+
+/** The same five independent fruit-like bells on an arch with a weighted end. */
+export function createLanternSprayV2(id: string, seed: number, base: Vec3): PlantGraph {
+  return generateSpray(id, seed, base, LANTERN_SPRAY_V2_VERSION);
+}
+
+function generateSpray(id: string, seed: number, base: Vec3, version: typeof LANTERN_SPRAY_VERSION | typeof LANTERN_SPRAY_V2_VERSION): PlantGraph {
+  const weighted = version === LANTERN_SPRAY_V2_VERSION;
   const random = new Mulberry32(seed);
   const graph: PlantGraph = {
     schemaVersion: SCHEMA_VERSION,
-    generatorVersion: LANTERN_SPRAY_VERSION,
+    generatorVersion: version,
     id,
     seed: seed >>> 0,
     rootBranchId: `${id}:stem`,
@@ -50,18 +74,24 @@ export function createLanternSpray(id: string, seed: number, base: Vec3): PlantG
   const archParentDistance = stem.activeLength * (0.53 + random.next() * 0.03);
   const archAnchor = sampleBranch(stem, archParentDistance);
   const archLength = 1.88 + random.next() * 0.16;
+  const archReach = 0.78 + random.next() * 0.06;
+  const archDepth = (random.next() - 0.5) * 0.08;
   const arch = addBranch(graph, {
     id: `${id}:arch`,
     label: "distal lantern arch",
     kind: "lateral",
     parentId: stem.id,
     parentDistance: archParentDistance,
-    points: makeChain(
+    points: weighted ? weightedArc(
+      archAnchor.position, archLength, 9,
+      vec3(hand * archReach, .41, depth * 1.4),
+      vec3(hand * .81, -.45, archDepth - depth * .65),
+    ) : makeChain(
       archAnchor.position,
       archLength,
       9,
-      vec3(hand * (0.78 + random.next() * 0.06), 0.34, depth * 0.8),
-      vec3(hand * 0.28, -0.38, (random.next() - 0.5) * 0.08),
+      vec3(hand * archReach, 0.34, depth * 0.8),
+      vec3(hand * 0.28, -0.38, archDepth),
     ),
     radius: 0.019,
     stiffness: LANTERN_SPRAY_RESPONSE.arch,
@@ -86,20 +116,26 @@ export function createLanternSpray(id: string, seed: number, base: Vec3): PlantG
     const parentDistance = spec.parent.activeLength * spec.fraction;
     const anchor = sampleBranch(spec.parent, parentDistance);
     const stalkLength = spec.length + random.next() * 0.04;
+    const run = 0.14 + (random.next() - 0.5) * 0.06;
+    const spread = spec.zOffset + (random.next() - 0.5) * 0.04;
     const stalk = addBranch(graph, {
       id: `${id}:lantern-stalk-${spec.index}`,
       label: "lantern bell stalk",
       kind: "pedicel",
       parentId: spec.parent.id,
       parentDistance,
-      points: makeChain(
+      points: weighted ? weightedArc(
+        anchor.position, stalkLength, 6,
+        vec3(hand * (.59 + 1.6 * run), -.51, spread * 3.0),
+        vec3(hand * (run - .17), -1, spread * .65),
+      ) : makeChain(
         anchor.position,
         stalkLength,
         4,
         vec3(
-          hand * (0.14 + (random.next() - 0.5) * 0.06),
+          hand * run,
           -0.96,
-          spec.zOffset + (random.next() - 0.5) * 0.04,
+          spread,
         ),
         vec3(hand * 0.04, -0.14, 0),
       ),

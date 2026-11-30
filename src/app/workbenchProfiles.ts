@@ -59,6 +59,7 @@ export type WorkbenchFixtureProfileId =
   | "references-plus-fern-frond"
   | "round5-candidates"
   | "round5-palette"
+  | "nodding-crest"
   | "starry-bowed-axis"
   | "botanical-refinements"
   | "all-registered-materials";
@@ -254,6 +255,14 @@ export const WORKBENCH_FIXTURE_PROFILES: readonly WorkbenchFixtureProfile[] = Ob
     kind: "dynamic",
     materialIds: "catalog",
     notes: "Not a stable comparison scene. Cycles whatever the live catalog returns. Label reports as dynamic.",
+  }),
+  Object.freeze({
+    id: "nodding-crest",
+    label: "Nodding flower · rounded crest study",
+    kind: "stable",
+    materialIds: [NODDING_FLOWER_MATERIAL_ID],
+    generatorVersions: Object.freeze({ "nodding-flower": "nodding-flower-v3" }),
+    notes: "The same arch, with finer stock samples around its tight crest. The earlier botanical-refinements profile still pins v2.",
   }),
   Object.freeze({
     id: "starry-bowed-axis",

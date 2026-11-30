@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { BackdropPicker } from "../../src/app/backdropPicker.ts";
 import { WorkingBackdropUI } from "../../src/app/workingBackdropUI.ts";
-import { atmosphericBackdropPixel } from "../../src/presentation/atmosphericBackdrops.ts";
+import { isPaintedBackdrop, paintedBackdropPixel } from "../../src/presentation/materialBackdrops.ts";
 import { PHOTO_BACKDROPS, PHOTO_COLORS, type PhotoBackdrop } from "../../src/presentation/photoStage.ts";
 
 // A small DOM adapter for the production UI's event paths. It does not implement
@@ -46,7 +46,7 @@ class Element extends EventTarget {
   }
   replaceChildren(...children: Element[]) { for (const child of this.children) child.parentElement = null; this.children = []; this.append(...children); }
   focus() { this.ownerDocument.activeElement = this; }
-  getContext() { return {fillStyle:"",fillRect(){},drawImage(){}}; }
+  getContext() { return {fillStyle:"",fillRect(){},drawImage(){}, createImageData(w: number, h: number) { return {data: new Uint8ClampedArray(w*h*4)}; }, putImageData() {}}; }
   toDataURL() { return "data:image/jpeg;base64," + "A".repeat(80); }
   showModal() { this.open = true; }
   close() { if (this.open) { this.open = false; this.dispatchEvent(new Event("close")); } }
@@ -118,7 +118,7 @@ test("backdrop tiles offer labeled scene colors, true scenic samples, and Photog
       assert.equal(button.type, "button");
       const sample = button.querySelector(".backdrop-sample") as unknown as Element;
       assert.match(String(sample.style.background), new RegExp(PHOTO_COLORS[item.id].wall.toString(16)));
-      if (item.id === "hills" || item.id === "garden") assert.ok(sample.querySelector("canvas"));
+      assert.equal(!!sample.querySelector("canvas"), isPaintedBackdrop(item.id));
     }
     working.element.querySelector("#working-choice-paper")!.dispatchEvent(new Event("click"));
     assert.deepEqual(chosen, [], "already selected backdrop does not save again");
@@ -134,18 +134,20 @@ test("backdrop tiles offer labeled scene colors, true scenic samples, and Photog
   } finally { working.destroy(); photo.destroy(); h.done(); }
 });
 
-test("scenic swatches sample the renderer's procedural image using its centred cover crop", async () => {
-  const { paintScenicBackdrop } = await import("../../src/app/backdropPicker.ts");
-  for (const id of ["hills", "garden"] as const) {
-    const painted: { color: string; x: number; y: number }[] = [];
-    const context = { fillStyle: "", fillRect(x: number, y: number, w: number, h: number) { assert.equal(w, 1); assert.equal(h, 1); painted.push({color: this.fillStyle, x, y}); } };
+test("material and scenic swatches sample the renderer's procedural image using its centred cover crop", async () => {
+  const { paintBackdropSample } = await import("../../src/app/backdropPicker.ts");
+  for (const id of ["sage", "dusk", "clay", "hills", "garden"] as const) {
+    let pixels: Uint8ClampedArray | undefined;
+    const context = {
+      createImageData(w: number, h: number) { return { data: new Uint8ClampedArray(w * h * 4) }; },
+      putImageData(image: { data: Uint8ClampedArray }, x: number, y: number) { assert.deepEqual([x, y], [0, 0]); pixels = image.data; },
+    };
     const canvas = { width: 0, height: 0, getContext: () => context };
-    paintScenicBackdrop(canvas as unknown as HTMLCanvasElement, id);
-    assert.equal(painted.length, 80 * 50);
+    paintBackdropSample(canvas as unknown as HTMLCanvasElement, id);
+    assert.ok(pixels); assert.equal(pixels.length, 80 * 50 * 4);
     for (const index of [0, 37, 1984, 3999]) {
-      const pixel = painted[index];
-      const expected = atmosphericBackdropPixel(id, pixel.x / 79, .1875 + pixel.y / 49 * .625).map(Math.round);
-      assert.equal(pixel.color, `rgb(${expected.join(",")})`);
+      const expected = paintedBackdropPixel(id, (index % 80) / 79, .1875 + Math.floor(index / 80) / 49 * .625).map(Math.round);
+      assert.deepEqual([...pixels.slice(4 * index, 4 * index + 4)], [...expected, 255]);
     }
   }
 });

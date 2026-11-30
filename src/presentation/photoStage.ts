@@ -4,10 +4,10 @@ import { timberGeometry, honedStoneGeometry, plasterGeometry } from "./perchGeom
 
 export const PHOTO_BACKDROPS = [
   { id: "paper", label: "Warm paper" },
-  { id: "sage", label: "Sage wall" },
-  { id: "dusk", label: "Dusk wall" },
+  { id: "sage", label: "Sage limewash" },
+  { id: "dusk", label: "Dusk linen" },
   { id: "mist", label: "Mist wall" },
-  { id: "clay", label: "Clay wall" },
+  { id: "clay", label: "Clay plaster" },
   { id: "ink", label: "Ink wall" },
   { id: "hills", label: "Mist hills" },
   { id: "garden", label: "Garden shade" },
@@ -27,6 +27,15 @@ export const PHOTO_SIZES: Record<PhotoFormat, { width: number; height: number }>
   portrait: { width: 1200, height: 1600 },
   square: { width: 1600, height: 1600 },
 };
+/** Export resolution changes the number of samples across the same frame. */
+export const MAX_PHOTO_EDGE = 3200;
+export type PhotoExportSize = "standard" | "large";
+export function photoExportDimensions(format: PhotoFormat, size: PhotoExportSize) {
+  const frame = PHOTO_SIZES[format];
+  const scale = size === "large" ? 2 : 1;
+  return {width: frame.width * scale, height: frame.height * scale};
+}
+
 export const PHOTO_COLORS: Record<Exclude<PhotoBackdrop, "transparent">, { wall: number; floor: number }> = {
   paper: { wall: 0xeee9dd, floor: 0xe3dccf },
   sage: { wall: 0xcbd3c8, floor: 0xaab6a5 },

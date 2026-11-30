@@ -1,6 +1,6 @@
 import type { StudioCameraPose, CanonicalView } from "../presentation/ThreeStudio.ts";
 import type { PhotoBackdrop, PhotoFormat, PhotoPerch } from "../presentation/photoStage.ts";
-import type { PhotoLightingId } from "../presentation/photoLighting.ts";
+import type { PhotoLightingId, PhotoLightDirection } from "../presentation/photoLighting.ts";
 import type { PhotoAdjustments } from "../presentation/photoAdjustments.ts";
 
 /** A working-bowl identity, not a graph hash: ordinary edits retain it. null
@@ -23,6 +23,7 @@ export interface PhotoDraft {
   pitch: number;
   roll: number;
   lighting: PhotoLightingId;
+  lightDirection: PhotoLightDirection;
   finish: PhotoAdjustments;
   showingOriginal: boolean;
   grid: boolean;

@@ -1,4 +1,4 @@
-import { atmosphericBackdropPixel, isAtmosphericBackdrop } from "../presentation/atmosphericBackdrops.ts";
+import { paintedBackdropPixel, isPaintedBackdrop, type PaintedBackdrop } from "../presentation/materialBackdrops.ts";
 import { PHOTO_BACKDROPS, PHOTO_COLORS, type PhotoBackdrop } from "../presentation/photoStage.ts";
 import "./backdropPicker.css";
 
@@ -7,17 +7,20 @@ const hex = (value: number) => `#${value.toString(16).padStart(6, "0")}`;
 
 /** Use the scene's authored pixels, with the same centre-cover crop. This is a
  * small, static 2D sample; choosing a backdrop never starts another renderer. */
-export function paintScenicBackdrop(canvas: HTMLCanvasElement, backdrop: "hills" | "garden"): void {
+export function paintBackdropSample(canvas: HTMLCanvasElement, backdrop: PaintedBackdrop): void {
   const width = 80, height = 50;
   canvas.width = width; canvas.height = height;
   const context = canvas.getContext("2d");
   if (!context) return;
   const crop = height / width, offset = (1 - crop) / 2;
+  const image = context.createImageData(width, height);
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const color = atmosphericBackdropPixel(backdrop, x / (width - 1), offset + y / (height - 1) * crop);
-    context.fillStyle = `rgb(${color.map(channel => Math.round(channel)).join(",")})`;
-    context.fillRect(x, y, 1, 1);
+    const color = paintedBackdropPixel(backdrop, x / (width - 1), offset + y / (height - 1) * crop);
+    const i = 4 * (x + y * width);
+    for (let c = 0; c < 3; c++) image.data[i + c] = Math.round(color[c]!);
+    image.data[i + 3] = 255;
   }
+  context.putImageData(image, 0, 0);
 }
 
 /** Controlled presentation: only the owner can accept a choice with update().
@@ -43,9 +46,9 @@ export class BackdropPicker {
       else {
         const colors = PHOTO_COLORS[item.id];
         sample.style.background = `linear-gradient(to bottom, ${hex(colors.wall)} 72%, ${hex(colors.floor)} 72%)`;
-        if (isAtmosphericBackdrop(item.id)) {
+        if (isPaintedBackdrop(item.id)) {
           const canvas = document.createElement("canvas");
-          canvas.setAttribute("aria-hidden", "true"); paintScenicBackdrop(canvas, item.id); sample.append(canvas);
+          canvas.setAttribute("aria-hidden", "true"); paintBackdropSample(canvas, item.id); sample.append(canvas);
         }
       }
       const label = document.createElement("span"); label.className = "backdrop-name"; label.textContent = item.label;

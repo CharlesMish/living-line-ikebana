@@ -542,6 +542,12 @@ The same presentation pass adds a stable `plinth` perch ID and refines the exist
 
 Photograph now separates **Prepare PNG** from explicit Download, supported file Share, and Open image. Preparation retains a visible PNG and does not claim that a device saved it. A scene/framing change, close/reopen, or graphics loss invalidates pending encoding; an earlier prepared image remains available while the dialog stays open and is labelled when its frame is older. Share starts directly from its explicit button, and cancellation never initiates a download. Composition guides are UI only and never enter PNGs, Garden covers or saved scenes. Keep remains an explicit Garden write; preparation and delivery do not save the working bowl. Studio lighting remains the original default; optional photographic light presets are stored as presentation metadata.
 
+The PNG defaults to a 1600-pixel long edge. Save also offers an explicit
+3200-pixel export of the same frame and finish; it does not change the preview
+camera, arrangement, or Garden cover. A device unable to allocate the chosen
+size must report failure, retain the previous prepared image, and offer the
+standard size rather than silently upscaling or substituting a smaller file.
+
 Photograph remembers one setup for the current working bowl while the page stays open. Closing, Escape, and Return to arranging retain only the photo backdrop, perch, lighting, all six frame choices, base camera, finish, grid and title. Reopening first cancels any live edit, then rebuilds from the latest committed plants, vessel and botanical tones; it never reinstates older plant geometry. The working-bowl identity survives ordinary edits, Undo and temporary Garden inspection. Only successful fresh-bowl/working-copy replacement advances it; a failed replacement leaves the draft intact. Read-only Garden photographs neither load nor replace this working draft. Reset photo setup explicitly resets to the current bowl's saved setting and view. Page reload discards the draft. None of these actions writes the working bowl or keeps a Garden entry automatically. Graphics loss retains the setup but requires a new renderer on reopen; prepared PNGs and pending encodes remain scoped to their original modal session.
 
 The Photograph Finish controls (Exposure, Contrast, Warmth, Saturation and Vignette) are presentation-only. Neutral bypasses all grading and retains the original draw. Active grading runs on the finished scene framebuffer and is shared by preview, PNG, Garden cover and restored scene; transparent alpha is preserved. It never changes lights, canonical plants, camera or UI pixels. Finish edits invalidate pending PNG encoding. Reset finish does not reset framing. Show original retains the sliders but saving while it is displayed intentionally saves the visible original. Non-neutral recipes use sceneVersion2 so older clients reject rather than discard them; plain legacy scenes remain version1. Unknown recipe fields/versions and invalid numeric ranges fail closed. See the [Photograph finish report](development/reports/botanical-darkroom/photograph.md) for evidence and unrun GPU/phone checks.
@@ -658,6 +664,10 @@ schema, gesture, acquisition proxy or persistence law changes. See the
 
 `hills` (Mist hills) and `garden` (Garden shade) are additive, static painted photo backdrops. Their centre crop preserves aspect instead of stretching, and the same rendering path is used in preview, PNG, Garden covers and restored scenes. They add no world geometry, move no botanical material and alter no lighting. The existing floor/perch receives real scene shadows; the backdrop itself is unlit. Each renderer owns its procedural texture and releases it on replacement or close. Transparent omits it. All older backdrop IDs and default paper appearance remain unchanged; older readers reject unknown new IDs. See the [backdrop report](development/reports/photo-workflow/backdrops.md) for automated evidence and unrun GPU/phone checks.
 
+### Quiet material walls — November study
+
+Sage, Clay and Dusk retain their saved IDs and base colours. Their wall surfaces now depict brushed limewash, floated plaster and woven linen respectively in Arrange, Photograph and restored scenes. They share the same aspect-correct, unlit backdrop path as the two scenic choices. Swatches sample those very surfaces. Warm paper, Mist and Ink remain seamless flat grounds; Transparent, Garden covers already kept, underlying lights and shadows are unchanged. No extra control, world geometry, stored option or migration is required.
+
 ### Photograph camera and lighting — October 13 owner revision
 
 Photograph framing is evaluated from its chosen reference view on every change,
@@ -681,6 +691,14 @@ scene. It changes no plant, vessel, frame, background alpha or working gesture l
 Optional `photoLighting` is sceneVersion2 metadata: older strict readers refuse an
 unrecognized scene field rather than silently lose the choice. See the
 [camera and light report](development/reports/photo-workflow/camera-light.md).
+
+Photograph’s **Light from** choice leaves the three original presets exact unless
+a placement is selected. Left, Right and Behind use a lower key relative to the
+bowl's Front view; framing or orbiting never swings the lights. Colour, fill
+and the single shadow map are still the preset's. A non-default placement is
+optional sceneVersion2 `photoLightDirection` metadata. The photo draft, PNG,
+kept view, comparison and working copy agree, with no changes to the botanical
+graph or camera. Visit's shared room lighting is unchanged.
 
 ### Deliberate Photograph close-ups — October 14 owner revision
 

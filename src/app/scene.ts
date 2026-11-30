@@ -1,6 +1,6 @@
 import { neutralPhotoAdjustments, validatePhotoAdjustments, type PhotoAdjustments } from "../presentation/photoAdjustments.ts";
 import { validateBotanicalTones, type BotanicalTones } from "../presentation/botanicalTones.ts";
-import { validatePhotoLighting, type PhotoLightingId } from "../presentation/photoLighting.ts";
+import { validatePhotoLighting, validatePhotoLightDirection, type PhotoLightingId, type PhotoLightDirection } from "../presentation/photoLighting.ts";
 import { ORIGINAL_VESSEL, VESSEL_PROFILES } from "../study/vesselProfiles.ts";
 import { VESSEL_COLORS, VESSEL_FINISHES } from "../study/vesselAppearance.ts";
 import { PHOTO_BACKDROPS, PHOTO_PERCHES, type PhotoBackdrop, type PhotoFormat, type PhotoPerch } from "../presentation/photoStage.ts";
@@ -19,6 +19,7 @@ export interface SceneSettings {
   botanicalTones?: BotanicalTones;
   photoAdjustments?: PhotoAdjustments;
   photoLighting?: PhotoLightingId;
+  photoLightDirection?: PhotoLightDirection;
 }
 export const DEFAULT_SCENE: SceneSettings = {
   sceneVersion: 1, layoutId: "original", colorId: "sand", finishId: "glaze",
@@ -27,10 +28,10 @@ export const DEFAULT_SCENE: SceneSettings = {
 export function validateScene(value: unknown): SceneSettings {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Invalid saved scene.");
   const s = value as SceneSettings;
-  const keys = ["sceneVersion", "layoutId", "colorId", "finishId", "backdropId", "perchId", "photoFormat", "stemFibers", "botanicalTones", "photoAdjustments", "photoLighting"];
+  const keys = ["sceneVersion", "layoutId", "colorId", "finishId", "backdropId", "perchId", "photoFormat", "stemFibers", "botanicalTones", "photoAdjustments", "photoLighting", "photoLightDirection"];
   if (Object.keys(s).some(key => !keys.includes(key))) throw new Error("This saved scene cannot be opened.");
   if (![1, 2].includes(s.sceneVersion)
-    || (s.sceneVersion === 1 && (Object.hasOwn(s, "botanicalTones") || Object.hasOwn(s, "photoAdjustments") || Object.hasOwn(s, "photoLighting")))
+    || (s.sceneVersion === 1 && (Object.hasOwn(s, "botanicalTones") || Object.hasOwn(s, "photoAdjustments") || Object.hasOwn(s, "photoLighting") || Object.hasOwn(s, "photoLightDirection")))
     || !VESSEL_PROFILES.some(p => p.id === s.layoutId)
     || !VESSEL_COLORS.some(c => c.id === s.colorId) || !VESSEL_FINISHES.some(f => f.id === s.finishId)
     || !PHOTO_BACKDROPS.some(b => b.id === s.backdropId)
@@ -42,7 +43,8 @@ export function validateScene(value: unknown): SceneSettings {
     backdropId: s.backdropId, perchId: s.perchId, photoFormat: s.photoFormat, stemFibers: s.stemFibers,
     ...(botanicalTones ? { botanicalTones } : {}),
     ...(Object.hasOwn(s, "photoAdjustments") ? { photoAdjustments: validatePhotoAdjustments(s.photoAdjustments) } : {}),
-    ...(Object.hasOwn(s, "photoLighting") ? { photoLighting: validatePhotoLighting(s.photoLighting) } : {}) };
+    ...(Object.hasOwn(s, "photoLighting") ? { photoLighting: validatePhotoLighting(s.photoLighting) } : {}),
+    ...(Object.hasOwn(s, "photoLightDirection") ? { photoLightDirection: validatePhotoLightDirection(s.photoLightDirection) } : {}) };
 }
 export function sceneProfile(scene?: SceneSettings) {
   return VESSEL_PROFILES.find(p => p.id === scene?.layoutId) ?? ORIGINAL_VESSEL;
@@ -65,9 +67,11 @@ export function withBotanicalTones(scene: SceneSettings, value?: BotanicalTones)
 }
 
 /** Studio is the historical default. A named lighting recipe travels with a kept photo. */
-export function withPhotoLighting(scene: SceneSettings, value?: PhotoLightingId): SceneSettings {
+export function withPhotoLighting(scene: SceneSettings, value?: PhotoLightingId, placement: PhotoLightDirection | undefined = scene.photoLightDirection): SceneSettings {
   const photoLighting = validatePhotoLighting(value);
-  const { photoLighting: _previous, ...rest } = scene;
-  return validateScene({ ...rest, sceneVersion: photoLighting === "studio" ? scene.sceneVersion : 2,
-    ...(photoLighting === "studio" ? {} : { photoLighting }) });
+  const direction = validatePhotoLightDirection(placement);
+  const { photoLighting: _previous, photoLightDirection: _previousDirection, ...rest } = scene;
+  return validateScene({ ...rest, sceneVersion: photoLighting === "studio" && direction === "preset" ? scene.sceneVersion : 2,
+    ...(photoLighting === "studio" ? {} : { photoLighting }),
+    ...(direction === "preset" ? {} : { photoLightDirection: direction }) });
 }

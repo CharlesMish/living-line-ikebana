@@ -5,7 +5,7 @@ import { canonicalCameraPose, orbitCameraPose } from "../../src/app/camera.ts";
 import { validateArrangement } from "../../src/app/garden.ts";
 import { framePhotoCamera } from "../../src/presentation/photoStage.ts";
 import { detailPhotoFraming, PHOTO_CAMERA_MIN_DISTANCE, PHOTO_FRAMING_CONTROLS, NEUTRAL_PHOTO_FRAMING, validatePhotoFraming } from "../../src/presentation/photoFraming.ts";
-import { applyPhotoLighting, PHOTO_LIGHTING, validatePhotoLighting, type PhotoLightRig } from "../../src/presentation/photoLighting.ts";
+import { applyPhotoLighting, PHOTO_LIGHT_DIRECTIONS, PHOTO_LIGHTING, validatePhotoLighting, type PhotoLightRig } from "../../src/presentation/photoLighting.ts";
 import { ThreeStudio, type StudioCameraPose } from "../../src/presentation/ThreeStudio.ts";
 import { fogRangeForDistance } from "../../src/presentation/stageLens.ts";
 
@@ -192,6 +192,29 @@ test("Studio light reset is the accepted rig verbatim, and presets neither alloc
   assert.throws(() => applyPhotoLighting(a,"unknown" as never), /Invalid photograph lighting/);
   assert.deepEqual(lightState(a),original);
   for (const invalid of [null,1,{},"blue"]) assert.throws(() => validatePhotoLighting(invalid));
+});
+
+
+test("side and rear keys cross the bowl, keep the same rig, and reset to each exact original recipe", () => {
+  const a = rig(), key = a.key, fill = a.fill, shadow = key.shadow;
+  for (const { id } of PHOTO_LIGHTING) {
+    applyPhotoLighting(a, id);
+    const original = lightState(a), radius = key.position.length();
+    for (const {id: direction} of PHOTO_LIGHT_DIRECTIONS.slice(1)) {
+      applyPhotoLighting(a, id, direction);
+      const v = key.position;
+      assert.ok(Math.abs(v.length() - radius) < 1e-10);
+      assert.ok(v.y > 0 && v.y < Math.hypot(v.x, v.z), "grazing key casts longer shadows");
+      assert.ok(direction === "left" ? v.x < -1 && Math.abs(v.z) < 1e-8 :
+        direction === "right" ? v.x > 1 && Math.abs(v.z) < 1e-8 : v.z < -1 && Math.abs(v.x) < 1e-8);
+      assert.ok(v.x * fill.position.x + v.z * fill.position.z < 0, "fill remains on the opposite side");
+      assert.equal(a.key, key); assert.equal(a.fill, fill); assert.equal(key.shadow, shadow);
+      const posed = lightState(a); applyPhotoLighting(a, id, direction); assert.deepEqual(lightState(a), posed);
+    }
+    applyPhotoLighting(a, id, "preset"); assert.deepEqual(lightState(a), original);
+    assert.throws(() => applyPhotoLighting(a, id, "below" as never), /light direction/);
+    assert.deepEqual(lightState(a), original, "invalid edit leaves the old rig intact");
+  }
 });
 
 test("production lighting setter changes only light properties, preserving cutout alpha and camera", () => {

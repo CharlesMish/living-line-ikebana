@@ -45,7 +45,7 @@ class Element extends EventTarget {
   }
   replaceChildren(...children: Element[]) { for (const child of this.children) child.parentElement = null; this.children = []; this.append(...children); }
   focus() { this.ownerDocument.activeElement = this; }
-  getContext() { return {fillStyle:"",fillRect(){},drawImage(){}}; }
+  getContext() { return {fillStyle:"",fillRect(){},drawImage(){}, createImageData(w: number, h: number) { return {data: new Uint8ClampedArray(w*h*4)}; }, putImageData() {}}; }
   toDataURL() { return "data:image/jpeg;base64," + "A".repeat(80); }
   showModal() { this.open = true; }
   close() { if (this.open) { this.open = false; this.dispatchEvent(new Event("close")); } }
@@ -113,7 +113,8 @@ function setup(scene?: SceneSettings) {
   const kept: unknown[] = [];
   const encoders: BlobCallback[] = [];
   const finishes: unknown[] = [];
-  const lights: unknown[] = [];
+  const lights: unknown[] = [], lightDirections: unknown[] = [];
+  const captureSizes: number[][] = [];
   const captures: typeof snapshot.camera[] = [];
   const studios: { scene: SceneSettings; plants: unknown[]; pose: typeof snapshot.camera; disposed: boolean }[] = [];
   const ui = new Photograph(root as unknown as HTMLElement, {
@@ -122,16 +123,16 @@ function setup(scene?: SceneSettings) {
   }, (_canvas, scene) => {
     const studio = { scene: structuredClone(scene), plants: [] as unknown[], pose: structuredClone(snapshot.camera), disposed: false }; studios.push(studio);
     return {
-      upsertGraph(graph) { studio.plants.push(graph); }, setPhotoAdjustments(value) { finishes.push(value); }, setPhotoStage() {}, setPhotoLighting(value) { lights.push(value); }, setStemFibers() {}, setCanonicalView() {},
+      upsertGraph(graph) { studio.plants.push(graph); }, setPhotoAdjustments(value) { finishes.push(value); }, setPhotoStage() {}, setPhotoLighting(value, direction) { lights.push(value); lightDirections.push(direction); }, setStemFibers() {}, setCanonicalView() {},
       getCameraPose: () => structuredClone(studio.pose), setCameraPose(pose) { studio.pose = structuredClone(pose); }, dispose: () => { disposed++; studio.disposed = true; },
-      capturePhotoFrame: (width, height) => { captures.push(structuredClone(studio.pose)); return { width, height, toBlob: (callback: BlobCallback) => encoders.push(callback) } as HTMLCanvasElement; },
+      capturePhotoFrame: (width, height) => { captureSizes.push([width, height]); captures.push(structuredClone(studio.pose)); return { width, height, toBlob: (callback: BlobCallback) => encoders.push(callback) } as HTMLCanvasElement; },
     };
   });
   const find = (id: string) => { const node = root.querySelector(`#${id}`); assert.ok(node, id); return node; };
   const click = (id: string) => find(id).dispatchEvent(new Event("click", { cancelable: true }));
   click("photo-open");
   return {
-    ui, find, click, encoders, created, revoked, shares, document, finishes, lights, kept, studios, captures,
+    ui, find, click, encoders, created, revoked, shares, document, finishes, lights, lightDirections, kept, studios, captures, captureSizes,
     set context(value: number | null) { context = value; },
     set snapshot(value: typeof snapshot) { snapshot = structuredClone(value); original = JSON.stringify(snapshot); },
     get returns() { return returns; },
@@ -395,6 +396,28 @@ test("graphics-loss reopen restores setup and original comparison without revivi
   } finally { h.close(); }
 });
 
+
+test("moving the light cancels an in-flight PNG; its fixed position and the untouched frame survive draft and Garden", async () => {
+  const h = setup();
+  try {
+    const original = structuredClone(h.studios.at(-1)!.pose);
+    assert.equal(h.find("photo-light-direction").value, "preset");
+    h.click("photo-export");
+    h.find("photo-light-direction").value = "back"; h.find("photo-light-direction").dispatchEvent(new Event("change"));
+    assert.equal(h.lightDirections.at(-1), "back"); assert.equal(h.lights.at(-1), "studio");
+    await h.finishEncode(); assert.equal(h.find("photo-result").hidden, true);
+    h.click("photo-return"); h.click("photo-open"); assert.equal(h.lightDirections.at(-1), "back");
+    assert.deepEqual(h.studios.at(-1)!.pose, original);
+    h.find("photo-lighting").value = "window"; h.find("photo-lighting").dispatchEvent(new Event("change"));
+    assert.equal(h.lightDirections.at(-1), "back", "changing colour keeps direction");
+    h.click("photo-keep");
+    const kept = h.kept.at(-1) as ReturnType<typeof createWorkbenchFixture>;
+    assert.equal(kept.scene?.photoLightDirection, "back"); assert.deepEqual(kept.camera, original);
+    h.click("photo-close"); h.context = null; h.snapshot = kept; h.click("photo-open");
+    assert.equal(h.find("photo-lighting").value, "window"); assert.equal(h.lightDirections.at(-1), "back");
+  } finally { h.close(); }
+});
+
 test("lighting and angle controls invalidate stale images, survive return, and Keep stores the rendered camera once", async () => {
   const h = setup();
   try {
@@ -560,5 +583,28 @@ test("detail selection ignores drags, interruptions, another pointer and changin
     h.click("photo-tab-frame"); h.click("photo-detail"); pointer("pointerdown");
     h.document.hidden = true; h.document.dispatchEvent(new Event("visibilitychange")); pointer("pointerup");
     assert.deepEqual(h.studios.at(-1)!.pose, initial); assert.equal(h.saves, 0);
+  } finally { h.close(); }
+});
+
+test("print size affects only the delivered PNG; Garden and frame remain unchanged", async () => {
+  const h = setup();
+  try {
+    const select = (id: string, value: string) => { const control=h.find(id); control.value=value; control.dispatchEvent(new Event("change")); };
+    for (const [format, width, height] of [["landscape",3200,2400],["portrait",2400,3200],["square",3200,3200]] as const) {
+      select("photo-format", format); select("photo-resolution", "large");
+      h.click("photo-export"); await h.finishEncode();
+      assert.deepEqual(h.captureSizes.at(-1), [width,height]);
+      assert.equal(h.find("photo-result-size").textContent, `${width} × ${height}`);
+      assert.equal((h.find("photo-download") as unknown as HTMLAnchorElement).download, `living-line-${width}x${height}.png`);
+      h.click("photo-keep");
+      assert.deepEqual(h.captureSizes.at(-1), [width/2,height/2], "large export cannot inflate Garden capture");
+      assert.deepEqual(h.captures.at(-1), h.captures.at(-2), "identical crop for PNG and Garden");
+    }
+    const last = (h.find("photo-result-image") as unknown as HTMLImageElement).src;
+    h.click("photo-export"); await h.finishEncode(undefined, null);
+    assert.match(h.find("photo-message").textContent, /Standard/);
+    assert.equal((h.find("photo-result-image") as unknown as HTMLImageElement).src, last, "last successful PNG remains available");
+    select("photo-resolution", "standard"); h.click("photo-export"); await h.finishEncode();
+    assert.equal(h.find("photo-result-size").textContent, "1600 × 1600");
   } finally { h.close(); }
 });

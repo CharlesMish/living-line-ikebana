@@ -20,7 +20,7 @@ const smooth = (low: number, high: number, value: number) => {
   const t = Math.max(0, Math.min(1, (value - low) / (high - low)));
   return t * t * (3 - 2 * t);
 };
-function noise(x: number, y: number, seed: number): number {
+export function backdropNoise(x: number, y: number, seed: number): number {
   const lattice = (ix: number, iy: number) => {
     let n = Math.imul(ix + seed, 374761393) ^ Math.imul(iy + 23, 668265263);
     n = Math.imul(n ^ (n >>> 13), 1274126177);
@@ -35,7 +35,7 @@ function noise(x: number, y: number, seed: number): number {
 /** Pixel coordinates have their origin at the top, as in a photographed backdrop.
  * All noise and contours are frozen. There is no botanical or global RNG use. */
 export function atmosphericBackdropPixel(kind: AtmosphericBackdrop, u: number, v: number): RGB {
-  const grain = (noise(u * 137, v * 137, 19) - .5) * .65;
+  const grain = (backdropNoise(u * 137, v * 137, 19) - .5) * .65;
   let color: RGB;
   if (kind === "hills") {
     color = blend([193, 209, 208], [218, 224, 214], smooth(0, .53, v));
@@ -43,7 +43,7 @@ export function atmosphericBackdropPixel(kind: AtmosphericBackdrop, u: number, v
     // the plant, and the quiet middle stays lighter than the edge contours.
     for (const layer of HILL_LAYERS) {
       const ridge = layer.height + Math.sin(u * 7.5 + layer.seed) * layer.wave
-        + (noise(u * 5.5, .3, layer.seed) - .5) * .052
+        + (backdropNoise(u * 5.5, .3, layer.seed) - .5) * .052
         + Math.sin(u * 17.4 + layer.seed * .2) * .012;
       const cover = smooth(ridge - .007, ridge + .01, v);
       const valleyMist = 1 - smooth(ridge + .06, ridge + .21, v);
@@ -52,8 +52,8 @@ export function atmosphericBackdropPixel(kind: AtmosphericBackdrop, u: number, v
     color = blend(color, [206, 215, 201], smooth(.64, .84, v));
   } else {
     color = blend([202, 214, 194], [220, 221, 199], smooth(.1, .65, v));
-    const canopy = noise(u * 5.4, v * 4.1, 67) * .63 + noise(u * 12.3, v * 10.2, 103) * .37;
-    const softLeaves = noise(u * 24, v * 19, 29);
+    const canopy = backdropNoise(u * 5.4, v * 4.1, 67) * .63 + backdropNoise(u * 12.3, v * 10.2, 103) * .37;
+    const softLeaves = backdropNoise(u * 24, v * 19, 29);
     // Out-of-focus foliage frames a softly lit opening. These are tonal masses,
     // not leaf silhouettes that might be confused with the player's cuttings.
     const opening = Math.exp(-((u - .52) ** 2 / .07 + (v - .43) ** 2 / .1));
@@ -69,9 +69,13 @@ export function atmosphericBackdropPixel(kind: AtmosphericBackdrop, u: number, v
 
 /** One small, fully owned texture per renderer. No canvas or remote asset needed. */
 export function createAtmosphericBackdrop(kind: AtmosphericBackdrop): THREE.DataTexture {
+  return backdropTexture(kind, (u, v) => atmosphericBackdropPixel(kind, u, v));
+}
+
+export function backdropTexture(kind: string, pixel: (u: number, v: number) => RGB): THREE.DataTexture {
   const width = 256, height = 256, data = new Uint8Array(width * height * 4);
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    const color = atmosphericBackdropPixel(kind, x / (width - 1), y / (height - 1));
+    const color = pixel(x / (width - 1), y / (height - 1));
     // DataTexture rows begin at UV y=0 (bottom). Keep the authored sky at the top.
     const index = ((height - 1 - y) * width + x) * 4;
     for (let channel = 0; channel < 3; channel++) data[index + channel] = Math.round(color[channel]!);

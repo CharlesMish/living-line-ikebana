@@ -12,6 +12,18 @@ export function validatePhotoLighting(value: unknown): PhotoLightingId {
   return value as PhotoLightingId;
 }
 
+export const PHOTO_LIGHT_DIRECTIONS = [
+  { id: "preset", label: "Preset position" },
+  { id: "left", label: "Left" }, { id: "right", label: "Right" },
+  { id: "back", label: "Behind the bowl" },
+] as const;
+export type PhotoLightDirection = typeof PHOTO_LIGHT_DIRECTIONS[number]["id"];
+export function validatePhotoLightDirection(value: unknown): PhotoLightDirection {
+  if (value === undefined) return "preset";
+  if (!PHOTO_LIGHT_DIRECTIONS.some(item => item.id === value)) throw new Error("Invalid photograph light direction.");
+  return value as PhotoLightDirection;
+}
+
 interface LightingRecipe {
   sky: number; ground: number; hemisphere: number;
   keyColor: number; keyIntensity: number; keyPosition: readonly [number, number, number];
@@ -31,11 +43,26 @@ export const PHOTO_LIGHT_RECIPES: Readonly<Record<PhotoLightingId, LightingRecip
     fillColor: 0xcbdaf5, fillIntensity: .9, fillPosition: [-6, 5, -4] },
 };
 export interface PhotoLightRig { hemisphere: THREE.HemisphereLight; key: THREE.DirectionalLight; fill: THREE.DirectionalLight }
-export function applyPhotoLighting(rig: PhotoLightRig, value?: PhotoLightingId): void {
+export function applyPhotoLighting(rig: PhotoLightRig, value?: PhotoLightingId, placement?: PhotoLightDirection): void {
+  const direction = validatePhotoLightDirection(placement);
   const recipe = PHOTO_LIGHT_RECIPES[validatePhotoLighting(value)];
   rig.hemisphere.color.setHex(recipe.sky); rig.hemisphere.groundColor.setHex(recipe.ground); rig.hemisphere.intensity = recipe.hemisphere;
   rig.key.color.setHex(recipe.keyColor); rig.key.intensity = recipe.keyIntensity; rig.key.position.set(...recipe.keyPosition);
   rig.fill.color.setHex(recipe.fillColor); rig.fill.intensity = recipe.fillIntensity; rig.fill.position.set(...recipe.fillPosition);
+  if (direction !== "preset") {
+    // The Front camera looks down -Z. Lights are attached to the room, not
+    // the camera; panning or photographing the reverse must not swing a shadow.
+    // A 42° elevation gives the low vessel and thin stems a readable shadow.
+    const azimuth = direction === "back" ? Math.PI : direction === "left" ? -Math.PI / 2 : Math.PI / 2;
+    const radius = rig.key.position.length(), elevation = THREE.MathUtils.degToRad(42);
+    const swing = azimuth - Math.atan2(rig.key.position.x, rig.key.position.z);
+    const reach = radius * Math.cos(elevation);
+    rig.key.position.set(reach * Math.sin(azimuth), radius * Math.sin(elevation), reach * Math.cos(azimuth));
+    // Carry the existing fill around by the same bearing; keep its height,
+    // strength and colour. Start from the recipe every time, never the last pose.
+    const [x, y, z] = recipe.fillPosition, c = Math.cos(swing), s = Math.sin(swing);
+    rig.fill.position.set(x * c + z * s, y, z * c - x * s);
+  }
   rig.key.shadow.needsUpdate = true;
 }
 

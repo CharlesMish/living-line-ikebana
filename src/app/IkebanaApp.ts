@@ -4,6 +4,7 @@ import { DEFAULT_SCENE, sceneProfile, validateScene, type SceneSettings } from "
 import { SceneCommittedStore, SceneGardenStore, sceneStorageKeys } from "./scenePersistence.ts";
 import { Photograph } from "./photograph.ts";
 import { WorkingBackdropUI } from "./workingBackdropUI.ts";
+import { twistableOrgan, twistOrgan } from "../core/organTwist.ts";
 import { captureFlowerHeadTilt, flowerHeadTiltRotation, singleFlowerHead, type FlowerHeadTiltFrame } from "./flowerHeadAim.ts";
 import { VesselAppearanceUI } from "../study/vesselAppearanceUI.ts";
 import { readVesselAppearance, type VesselAppearanceChoice } from "../study/vesselAppearance.ts";
@@ -133,8 +134,11 @@ type InsertGesture = PointerBase & {
   pendingVisible: boolean;
 };
 
+type FacingTarget = { plantId: string; organId: string };
+
 type AimGesture = PointerBase & {
   kind: "aim";
+  facing?: FacingTarget;
   plane: SpatialPlane;
   startPlaneHit: Vec3;
   grabbedPoint: Vec3;
@@ -315,6 +319,8 @@ export class IkebanaApp {
   private workingSavePending = false;
   private removeUIListener: (() => void) | null = null;
   private hovering = false;
+  // A part selection is local to this working/view/practice session and never saved.
+  private facingByCoordinator = new WeakMap<Coordinator, FacingTarget>();
   private preventionByCoordinator = new WeakMap<Coordinator, StemPrevention>();
   private gardenUI!: GardenUI;
   private photograph: Photograph | null = null;
@@ -604,7 +610,7 @@ export class IkebanaApp {
           // evict it and retry the graph save exactly once — before ever
           // reporting a save failure to the tester.
           // Recovery was persisted before replacing memory. Do not write it twice.
-          if (event.operation !== "undo" && event.operation !== "remove" && event.operation !== "turn") {
+          if (event.operation !== "undo" && event.operation !== "remove" && event.operation !== "turn" && event.operation !== "twist") {
             this.saveWorkingPlants(event.document.plants, event.document.successfulPlantOrdinal);
           }
           // Recorded only after the graph save (and any eviction/retry) has
@@ -678,7 +684,31 @@ export class IkebanaApp {
     const selected = document.selectedPlantId ? document.plants.get(document.selectedPlantId) : undefined;
     const branch = this.selectedBranchId ? selected?.branches.get(this.selectedBranchId) : undefined;
     this.assignSelectedBranch(branch?.active ? branch.id : selected?.rootBranchId ?? null);
+    if (!this.facingPart(selected)) this.facingByCoordinator?.delete(this.coordinator);
     this.ui.setStatus(operation === "undo" ? "Last edit undone." : "Cutting removed. Undo can bring it back.");
+    this.syncPresentation();
+  }
+
+  private facingPart(graph: PlantGraph | undefined | null) {
+    const target = this.facingByCoordinator?.get(this.coordinator);
+    if (!graph || target?.plantId !== graph.id) return null;
+    const organ = twistableOrgan(graph, target.organId);
+    return organ && organ.branchId === this.selectedBranchId ? organ : null;
+  }
+
+  private twistWorkingPart(direction: "left" | "right") {
+    if (this.workingSession || this.gesture || this.coordinator.getDebugState().active) return;
+    this.cancelPlaceReadiness("interrupt");
+    const doc = this.coordinator.getDocumentSnapshot();
+    const part = this.facingPart(doc.selectedPlantId ? doc.plants.get(doc.selectedPlantId) : null);
+    if (!part) return;
+    const result = this.coordinator.commandTwistSelected(snapshot =>
+      twistOrgan(snapshot, part.id, (direction === "left" ? -1 : 1) * Math.PI / 12));
+    if (!result.ok) {
+      if (result.reason === "save-failed") this.ui.setStatus("Could not save this twist. Your bowl is unchanged.", "warning");
+      return;
+    }
+    this.ui.setStatus("Twisted on its stalk. Undo reverses this step.");
     this.syncPresentation();
   }
 
@@ -886,7 +916,7 @@ export class IkebanaApp {
   private handleUICommand(command: UICommand, sourceEvent: Event) {
     this.sound.unlock();
     if (this.workingSession && (command.kind === "set-posture" && command.posture === "arrange"
-      || ["set-tool", "begin-material-drag", "activate-material", "select-material", "set-bend-variant", "undo-edit", "remove-cutting", "turn-cutting", "arm-material-pointer"].includes(command.kind))) {
+      || ["set-tool", "begin-material-drag", "activate-material", "select-material", "set-bend-variant", "undo-edit", "remove-cutting", "turn-cutting", "twist-organ", "arm-material-pointer"].includes(command.kind))) {
       this.ui.setStatus("This is a kept arrangement. Make a working copy to change it.");
       return;
     }
@@ -910,11 +940,16 @@ export class IkebanaApp {
         this.recoverWorkingEdit(command.kind === "undo-edit" ? "undo" : "remove");
         break;
       }
+      case "twist-organ": {
+        this.twistWorkingPart(command.direction);
+        break;
+      }
       case "turn-cutting": {
         this.turnWorkingCutting(command.direction);
         break;
       }
       case "stop-and-look": {
+        this.facingByCoordinator?.delete(this.coordinator);
         this.cancelPlaceReadiness("interrupt");
         this.interruptActive("posture-command");
         this.metrics.resetAttempt();
@@ -924,6 +959,7 @@ export class IkebanaApp {
         break;
       }
       case "set-posture": {
+        this.facingByCoordinator?.delete(this.coordinator);
         this.cancelPlaceReadiness("interrupt");
         this.interruptActive("posture-command");
         // A miss recorded under the old posture must never attach to a hit
@@ -935,6 +971,7 @@ export class IkebanaApp {
         break;
       }
       case "set-tool": {
+        this.facingByCoordinator?.delete(this.coordinator);
         this.cancelPlaceReadiness("interrupt");
         this.interruptActive("tool-command");
         // Same context-boundary rule as posture, for the shape/prune tool.
@@ -1206,6 +1243,7 @@ export class IkebanaApp {
       this.ui.setStatus(blockedByProtection ? PREVENTION_MESSAGES.insertion : "No clear seat here. Drag the cutting to another pin.");
       return;
     }
+    this.facingByCoordinator?.delete(this.coordinator);
     this.assignSelectedBranch(seatedGraph ? selectedBranchIdForSeatedGraph(seatedGraph) : null);
     this.sound.seat();
     if (this.lastSaveSucceeded) this.ui.setStatus(this.bendVariant === "bead"
@@ -1343,6 +1381,8 @@ export class IkebanaApp {
     const startPlaneHit = this.studio.intersectClientPlane(event.clientX, event.clientY, plane) ?? grabbedPoint;
     const gesture: AimGesture = {
       kind: "aim",
+      facing: candidate.organId && twistableOrgan(graph, candidate.organId)
+        ? { plantId: graph.id, organId: candidate.organId } : undefined,
       owner: event.pointerId,
       capture: this.canvas,
       acquisitionHash: this.canonicalHash(),
@@ -1778,7 +1818,14 @@ export class IkebanaApp {
     const protectionAtRelease = this.activePreventionFeedback()?.reason;
     this.gesture = null;
     this.lastSaveSucceeded = true;
-    this.coordinator.release(gesture.owner);
+    const released = this.coordinator.release(gesture.owner);
+    // Only a finished acquisition chooses a target: hover, cancel, resize and a
+    // second touch never retarget the buttons to another part.
+    if (released?.ok && gesture.kind !== "camera" && (gesture.kind !== "insert" || insertionWasValid)) {
+      if (gesture.kind === "aim" && gesture.facing) {
+        (this.facingByCoordinator ??= new WeakMap()).set(this.coordinator, gesture.facing);
+      } else this.facingByCoordinator?.delete(this.coordinator);
+    }
     this.releaseGesturePointers(gesture);
     if (gesture.kind === "insert") {
       if (insertionWasValid) {
@@ -1805,7 +1852,7 @@ export class IkebanaApp {
       this.resolvePendingAcquisition("released");
     } else {
       if (this.lastSaveSucceeded) this.ui.setStatus(protectionAtRelease === "contact" || protectionAtRelease === "budget"
-        ? PREVENTION_MESSAGES[protectionAtRelease] : "Set.");
+        ? PREVENTION_MESSAGES[protectionAtRelease] : gesture.kind === "aim" && gesture.facing ? "Edit → Twist turns just this part." : "Set.");
     }
     this.syncPresentation();
   }
@@ -2288,7 +2335,11 @@ export class IkebanaApp {
         : undefined,
       showSelection: true,
     });
+    const facing = !this.workingSession && debug.posture === "arrange" && debug.tool === "shape" && !debug.active
+      ? this.facingPart(selectedGraph) : null;
     this.ui.setState({
+      twistTargetName: facing?.kind === "bloom" ? "flower" : facing?.kind === "seedpod" ? "seed disc"
+        : facing?.kind === "leaf" ? "leaf" : null,
       canUndo: !this.workingSession && this.coordinator.canUndo(),
       canRemove: !this.workingSession && debug.posture === "arrange" && Boolean(selectedPlantId),
       selectedCuttingName: selectedGraph ? getMaterialDefinitions().find(material => material.generator.generatorVersion === selectedGraph.generatorVersion)?.materialId.replaceAll("-", " ") ?? "cutting" : null,

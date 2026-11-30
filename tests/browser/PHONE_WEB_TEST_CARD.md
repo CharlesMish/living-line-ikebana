@@ -498,6 +498,9 @@ Pan reads as reframing the whole scene. This pass has automated coverage but
 no physical-phone sign-off yet.
 
 
+### Twist one part (physical touch/Pencil follow-up)
+Seat Silver seed. In Shape, tap one papery disc, then open Edit and press either **Twist** button several times. The disc should go from broadside toward edge-on while its stalk, seat and other discs stay put. Tap a different disc; the next twist must follow that selection. Undo restores exactly the last step. Repeat with one Violet sprig bloom or Lobed-leaf blade, including from the back. Check that a saved facing returns on reload, but no part is targeted until selected anew. In Prune/Step Back and read-only Garden views the twist buttons must be unavailable.
+
 ## Looking and normal-play cleanup
 
 Use [the short observational card](../../docs/LOOKING_REFINEMENT.md) before any

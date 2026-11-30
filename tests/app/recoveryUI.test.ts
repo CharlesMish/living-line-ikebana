@@ -265,3 +265,20 @@ test("unsaved feedback outlasts hints and craft cues, and Retry is disabled for 
     h.ui.setState({ workingSavePending: false }); assert.equal(warning.hidden, true);
   } finally { h.close(); }
 });
+
+test("Edit names only an explicitly selected twist target and permits repeated steps without reopening", () => {
+  const h = setup();
+  try {
+    h.ui.setState({ posture: "arrange", tool: "shape", canRemove: true });
+    h.click("#edit-toggle"); h.click("#twist-organ-right");
+    assert.equal(h.document.element("#twist-organ-actions").hidden, true);
+    h.ui.setState({ twistTargetName: "seed disc" });
+    assert.match(h.document.element("#twist-organ-label").textContent, /Twist seed disc/);
+    h.click("#twist-organ-right"); h.click("#twist-organ-right");
+    assert.equal(h.ui.state.editMenuOpen, true);
+    assert.deepEqual(h.commands.slice(1), Array(2).fill({ kind: "twist-organ", direction: "right" }));
+    h.ui.setState({ tool: "prune" }); h.click("#twist-organ-left");
+    assert.equal(h.document.element("#twist-organ-left").disabled, true);
+    assert.equal(h.commands.length, 3);
+  } finally { h.close(); }
+});

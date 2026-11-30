@@ -863,8 +863,10 @@ button:focus-visible {
 
 .material-verb {
   color: var(--ink-muted);
-  font-size: 0.75rem;
-  letter-spacing: 0.02em;
+  font-family: ui-serif, Georgia, serif;
+  font-size: 0.78rem;
+  font-style: italic;
+  letter-spacing: 0.01em;
 }
 
 .material-grip {

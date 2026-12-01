@@ -446,6 +446,11 @@ This section is provisional: it documents diagnostic instrumentation, not a craf
   Garden entry, seat ordinal, lesson progress or acquisition telemetry. Return
   restores the same working coordinator, Undo, camera, selection and controls.
   Reload opens the last saved working bowl by the normal startup path.
+  With the bend-stations study active, the Bend prompt can move the pale point
+  to Lower, Middle or Upper. Reset reed replaces only the practice specimen with
+  the same straight stock and front camera. Neither action writes to the working
+  document. The explicit study link `?experiment=bend-stations#practice-bend`
+  enters that prompt once, consuming the fragment so a reload returns to work.
 - The optional Line and water study is a native disclosure in the help panel.
   Opening/closing it changes no graph, camera, saved data, inventory or ordinal.
   Opening the containing guide cancels an active gesture through the existing

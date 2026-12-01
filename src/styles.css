@@ -1261,6 +1261,7 @@ noscript {
 .app-shell[data-reed-lesson] .top-chrome > :not(#reed-lesson),
 .app-shell[data-garden-viewing="true"] .reed-lesson-invitation { display: none; }
 .app-shell[data-reed-lesson] .top-chrome { width: min(31rem, calc(100% - var(--safe-left) - var(--safe-right) - 1rem)); }
+#reed-bend-study[hidden] { display: none; }
 #reed-lesson:not([hidden]) { display: grid; gap: .35rem; padding: .12rem .25rem; }
 .reed-lesson-heading, .reed-lesson-steps { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem; }
 .reed-lesson-heading { justify-content: space-between; }

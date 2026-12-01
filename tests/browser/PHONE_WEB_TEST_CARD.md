@@ -668,3 +668,22 @@ These checks need a physical phone; DOM adapter tests cover state and event rout
   Garden View and an exported/imported backup should retain the saved close view.
 - Inspect petals, leaf backs and cut ends at close distance. Nearer framing makes
   simplified geometry more visible; it does not add material detail or collision.
+
+### Bend height on one practice reed (optional iPad comparison)
+
+Open `?experiment=bend-stations#practice-bend` in Safari. A practice reed opens
+already selected. Return to my bowl (or reload) leaves practice without saving.
+The ordinary lesson and normal Shape gesture keep their original fixed point.
+
+1. Choose Lower. Drag the pale point to the right by about a thumb's width.
+   Where does the stem first leave its original line?
+2. Choose Reset reed, then Upper. Repeat that stroke. Can you steer the top
+   without moving much of the lower stem? Try with the Pencil and a finger.
+3. Optionally build two curves: bend Lower right, then Upper left without
+   resetting. Does placing two bends feel enough like shaping your intended
+   line, or do you still wish to draw its path in one stroke?
+4. Return to my bowl and check that the working piece is as you left it.
+
+In Shape, grabbing the unmarked tip aims the branch as a whole. The pale point
+bends it. Both respond to the drag endpoint, not to the shape traced en route.
+This comparison does not add a freehand solver or Pencil-only pressure/tilt law.

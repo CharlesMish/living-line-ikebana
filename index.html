@@ -30,6 +30,12 @@
             <button type="button" data-reed-step="bend" aria-pressed="false">2 · Bend</button>
             <button type="button" data-reed-step="look" aria-pressed="false">3 · Step Back</button>
           </div>
+          <div id="reed-bend-study" class="reed-lesson-steps" role="group" aria-label="Practice bend point" hidden>
+            <button type="button" data-practice-station="lower" aria-pressed="false">Lower</button>
+            <button type="button" data-practice-station="middle" aria-pressed="true">Middle</button>
+            <button type="button" data-practice-station="upper" aria-pressed="false">Upper</button>
+            <button type="button" id="reed-reset">Reset reed</button>
+          </div>
           <p id="reed-lesson-hint" aria-live="polite" aria-atomic="true"></p>
         </section>
         <div class="top-row">

@@ -1,3 +1,5 @@
+import type { BendStationId } from "./bendStations.ts";
+
 /** Choosing a prompt changes only the instructions and the ordinary editing posture. */
 export type ReedPrompt = "lean" | "bend" | "look";
 const hints: Record<ReedPrompt, string> = {
@@ -8,11 +10,18 @@ const hints: Record<ReedPrompt, string> = {
 
 export function bindReedLesson(root: HTMLElement, signal: AbortSignal, actions: {
   start(): void; prompt(step: ReedPrompt): void; leave(): void;
+  station(value: BendStationId): void; reset(): void;
 }) {
   const get = <T extends HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const panel = get<HTMLElement>("#reed-lesson"), title = get<HTMLElement>("#reed-lesson-title");
   const hint = get<HTMLElement>("#reed-lesson-hint");
   const buttons = [...panel.querySelectorAll<HTMLButtonElement>("[data-reed-step]")];
+  const study = get<HTMLElement>("#reed-bend-study");
+  const stations = [...study.querySelectorAll<HTMLButtonElement>("[data-practice-station]")];
+  get("#reed-reset").addEventListener("click", actions.reset, { signal });
+  for (const button of stations) {
+    button.addEventListener("click", () => actions.station(button.dataset.practiceStation as BendStationId), { signal });
+  }
   get("#reed-lesson-start").addEventListener("click", actions.start, { signal });
   get("#reed-lesson-return").addEventListener("click", actions.leave, { signal });
   for (const button of buttons) {
@@ -24,9 +33,13 @@ export function bindReedLesson(root: HTMLElement, signal: AbortSignal, actions: 
       root.dataset.reedLesson = "lean";
       title.focus({ preventScroll: true });
     },
-    show(step: ReedPrompt) {
+    show(step: ReedPrompt, station?: BendStationId) {
       root.dataset.reedLesson = step;
-      hint.textContent = hints[step];
+      study.hidden = !station;
+      for (const b of stations) b.setAttribute("aria-pressed", String(b.dataset.practiceStation === station));
+      hint.textContent = station
+        ? "Drag the pale point sideways to bend there. Reset the reed, then try the same drag at another height."
+        : hints[step];
       for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.reedStep === step));
     },
     close() {

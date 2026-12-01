@@ -91,3 +91,47 @@ test("switching a prompt or leaving during a grab cancels it; a new visit starts
   app.startReedPractice(); assert.deepEqual(reedDocument(app.coordinator), first);
   assert.equal(writes.length, 0);
 });
+
+test("an upper practice bend can be compared to lower from the same original reed without touching the bowl", () => {
+  const { app, writes } = setup();
+  app.bendStationsMode = "on"; app.bendVariant = "bead";
+  const working = app.coordinator, saved = reedDocument(working);
+  app.startReedPractice();
+  assert.equal(app.bendStationsMode, "off");
+  app.setReedPrompt("bend"); assert.equal(app.bendStationsMode, "on");
+  const original = reedDocument(app.coordinator), samples: number[] = [];
+  for (const station of ["lower", "middle", "upper"] as const) {
+    app.chooseBendStation(station);
+    const branch = app.committedSelectedBranch(), gripAt = app.acquiredBeadDistance(branch);
+    const grip = sampleBranch(branch, gripAt).position, before = branch.points.at(-1);
+    const coordinator = app.coordinator, plantId = coordinator.getDocumentSnapshot().selectedPlantId;
+    const spec = { plantId, branchId: branch.id, context: {}, beadStationDistance: gripAt, touchMaterialDistance: gripAt };
+    assert.equal(coordinator.beginBend(8, spec, { target: { ...grip, x: grip.x + 1 } }).ok, true);
+    assert.equal(coordinator.release(8).ok, true);
+    const after = app.committedSelectedBranch();
+    assert.deepEqual(after.restLengths, branch.restLengths);
+    samples.push(after.points.at(-1).x - before.x);
+    // Reset also cancels an in-flight second stroke.
+    grab(coordinator, "bend", 17, -.4);
+    app.resetPracticeBend();
+    assert.equal(coordinator.release(17).ok, false);
+    assert.deepEqual(reedDocument(app.coordinator), original);
+    assert.equal(app.bendStationPreference, station);
+  }
+  assert.ok(samples[0] > samples[1] && samples[1] > samples[2], JSON.stringify(samples));
+  app.setReedPrompt("look"); assert.equal(app.bendStationsMode, "off");
+  app.leaveReedPractice();
+  assert.equal(app.coordinator, working); assert.equal(app.bendStationPreference, "upper");
+  assert.deepEqual(reedDocument(working), saved); assert.equal(writes.length, 0);
+});
+
+test("ordinary practice and the mutually exclusive touch study retain one fixed bend point", () => {
+  for (const mode of ["off", "excluded"]) {
+    const { app } = setup(); app.bendStationsMode = mode;
+    app.startReedPractice(); app.setReedPrompt("bend");
+    const coordinator = app.coordinator;
+    assert.equal(app.bendStationsMode, "off");
+    app.resetPracticeBend(); assert.equal(app.coordinator, coordinator);
+    app.leaveReedPractice(); assert.equal(app.bendStationsMode, mode);
+  }
+});

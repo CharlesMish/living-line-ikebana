@@ -1,6 +1,6 @@
 import type { BendStationId, BendStationsMode } from "./bendStations.ts";
 import { bindReedStockCard } from "./reedStockCard.ts";
-import type { ReedStock } from "../core/reed.ts";
+import type { ReedSpecimen, ReedStock } from "../core/reed.ts";
 import type { CraftCue } from "./craftCues.ts";
 
 /** Idle card copy when tap-to-place is on. Builds without tap keep "drag to the pins". */
@@ -33,6 +33,7 @@ export interface UIState {
   selectedMaterialId: string;
   reedStock: ReedStock;
   nextStockOrdinal: number;
+  nextMixedReed: ReedSpecimen;
   bendVariant: BendVariant;
   bendStationsMode: BendStationsMode;
   /** Distinct station ids worth offering. Fewer than two hides the selector. */
@@ -151,6 +152,7 @@ const DEFAULT_STATE: UIState = {
   selectedMaterialId: "flowering-branch",
   reedStock: "mixed",
   nextStockOrdinal: 1,
+  nextMixedReed: "short",
   bendVariant: "fixed-bead",
   bendStationsMode: "off",
   bendStationChoices: [],
@@ -480,7 +482,7 @@ export function createUIBindings(options: CreateUIBindingsOptions = {}): UIBindi
     } else if (sourceCard.dataset.materialId !== currentState.selectedMaterialId && !currentState.trayDragging) {
       sourceCard.dataset.materialId = currentState.selectedMaterialId;
     }
-    syncReedStock(currentState.selectedMaterialId === "reed", currentState.reedStock, currentState.nextStockOrdinal,
+    syncReedStock(currentState.selectedMaterialId === "reed", currentState.reedStock, currentState.nextMixedReed, currentState.nextStockOrdinal,
       currentState.trayEnabled, currentState.trayDragging);
     if (placeTap) {
       const ready = currentState.placeReady;

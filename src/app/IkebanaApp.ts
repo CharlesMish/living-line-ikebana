@@ -20,6 +20,7 @@ import {
   getMaterialDefinitions,
   legalBendStation,
   normalize,
+  nextMixedReed,
   prepareReedStockInsertion,
   previewPrune,
   sampleBranch,
@@ -2198,8 +2199,9 @@ export class IkebanaApp {
 
   private prepareMaterialInsertion(materialId: string) {
     const stock = this.ui?.state?.reedStock;
-    if (materialId === "reed" && stock && stock !== "mixed") {
-      const result = prepareReedStockInsertion(stock, this.coordinator.getDebugState().successfulPlantOrdinal + 1, KENZAN_BASE);
+    if (materialId === "reed" && stock) {
+      const specimen = stock === "mixed" ? nextMixedReed(this.coordinator.getPresentationState().document.plants.values()) : stock;
+      const result = prepareReedStockInsertion(specimen, this.coordinator.getDebugState().successfulPlantOrdinal + 1, KENZAN_BASE);
       return result.ok ? result : null;
     }
     const prepared = prepareMaterialInsertionForApp(
@@ -2312,6 +2314,7 @@ export class IkebanaApp {
         ? selectBendStation(stationBranch, this.bendStationPreference)?.id ?? null
         : null,
       ...reedStockState(debug.successfulPlantOrdinal, selectedGraph?.generatorVersion),
+      nextMixedReed: nextMixedReed(presentation.document.plants.values()),
     });
 
     const active = presentation.active;

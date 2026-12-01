@@ -21,7 +21,7 @@ import { createFlowerVolume, FLOWER_VOLUME_VERSION } from "./flowerVolume.ts";
 import { createCompactFlower, COMPACT_FLOWER_VERSION } from "./compactFlower.ts";
 import { createFloweringBranch, successfulSeatIdentity } from "./generator.ts";
 import { createLeafyShoot, LEAFY_SHOOT_VERSION } from "./leafyShoot.ts";
-import { createReed, createShortReed, createTallReed, REED_VERSION, SHORT_REED_VERSION, TALL_REED_VERSION, type ReedStock } from "./reed.ts";
+import { createReed, createShortReed, createTallReed, REED_VERSION, SHORT_REED_VERSION, TALL_REED_VERSION, type ReedSpecimen } from "./reed.ts";
 import { createSingleFlower, SINGLE_FLOWER_VERSION } from "./singleFlower.ts";
 import type { Vec3 } from "./math.ts";
 import { GENERATOR_VERSION, type PlantGraph } from "./types.ts";
@@ -241,8 +241,8 @@ export function prepareMaterialInsertion(
   return prepareWithDefinition(material, ordinal, base);
 }
 
-export function prepareReedStockInsertion(stock: ReedStock, ordinal: number, base: Vec3): MaterialInsertionPreparation {
-  if (stock === "mixed") return prepareMaterialInsertion("reed", ordinal, base);
+export function prepareReedStockInsertion(stock: ReedSpecimen, ordinal: number, base: Vec3): MaterialInsertionPreparation {
+  if (stock === "original") return prepareMaterialInsertion("reed", ordinal, base);
   return prepareWithDefinition(stock === "short" ? shortReed : tallReed, ordinal, base);
 }
 

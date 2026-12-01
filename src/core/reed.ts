@@ -9,6 +9,21 @@ export const REED_VERSION = "reed-v1" as const;
 export const SHORT_REED_VERSION = "reed-short-v1" as const;
 export const TALL_REED_VERSION = "reed-tall-v1" as const;
 export type ReedStock = "mixed" | "short" | "tall";
+export type ReedSpecimen = "short" | "tall" | "original";
+
+/** The open bowl is the entire bundle state: an empty bowl starts with Short,
+ * then Tall, then the original seed-variable culm. Explicit lengths count too.
+ * Other cuttings, previews and failed placements cannot deal the next reed. */
+export function nextMixedReed(plants: Iterable<Pick<PlantGraph, "generatorVersion">>): ReedSpecimen {
+  let next: ReedSpecimen = "short";
+  for (const plant of plants) {
+    if (plant.generatorVersion === SHORT_REED_VERSION) next = "tall";
+    else if (plant.generatorVersion === TALL_REED_VERSION) next = "original";
+    else if (plant.generatorVersion === REED_VERSION) next = "short";
+  }
+  return next;
+}
+
 export function isReedStock(value: string): value is ReedStock {
   return value === "mixed" || value === "short" || value === "tall";
 }

@@ -1,5 +1,5 @@
 import { prepareReedStockInsertion } from "../core/materialCatalog.ts";
-import { isReedStock, SHORT_REED_VERSION, TALL_REED_VERSION, type ReedStock } from "../core/reed.ts";
+import { isReedStock, SHORT_REED_VERSION, TALL_REED_VERSION, type ReedSpecimen, type ReedStock } from "../core/reed.ts";
 
 /** Stock metadata augments the ordinary selection label only for sized reeds;
  * all other materials keep the name from the active tray. */
@@ -12,7 +12,7 @@ export function reedStockState(successfulOrdinal: number, selectedVersion?: stri
 
 /** A fixed-scale side elevation of the actual next specimen, not a stock icon
  * scaled to fit each card. The same ordinal is used for all placement paths. */
-export function reedStockPath(stock: ReedStock, nextOrdinal: number): string {
+export function reedStockPath(stock: ReedSpecimen, nextOrdinal: number): string {
   const prepared = prepareReedStockInsertion(stock, nextOrdinal, { x: 0, y: 0, z: 0 });
   if (!prepared.ok) return "";
   const points = prepared.graph.branches.get(prepared.graph.rootBranchId)!.points;
@@ -26,18 +26,19 @@ export function bindReedStockCard(root: HTMLElement, source: HTMLElement, signal
   select?.addEventListener("change", (event) => {
     if (!select.disabled && isReedStock(select.value)) choose(select.value, event);
   }, { signal });
-  return (isReed: boolean, stock: ReedStock, ordinal: number, enabled: boolean, dragging: boolean) => {
+  return (isReed: boolean, stock: ReedStock, nextMixed: ReedSpecimen, ordinal: number, enabled: boolean, dragging: boolean) => {
     if (!field || !select) return;
     field.hidden = !isReed;
     select.disabled = !isReed || !enabled || dragging;
     if (select.value !== stock) select.value = stock;
     if (!isReed) { last = ""; return; }
-    const key = stock + ":" + ordinal;
+    const specimen = stock === "mixed" ? nextMixed : stock;
+    const key = specimen + ":" + ordinal;
     if (last === key || dragging) return;
     const path = source.querySelector<SVGPathElement>("[data-reed-profile]");
     if (!path) return;
-    path.setAttribute("d", reedStockPath(stock, ordinal));
-    const name = stock === "mixed" ? "Reed" : stock === "short" ? "Short reed" : "Tall reed";
+    path.setAttribute("d", reedStockPath(specimen, ordinal));
+    const name = specimen === "original" ? "Original reed" : specimen === "short" ? "Short reed" : "Tall reed";
     const label = source.querySelector(".material-name");
     if (label) label.textContent = name;
     source.setAttribute("aria-label", "Drag " + name.toLowerCase() + " to the pins");

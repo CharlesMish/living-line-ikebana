@@ -7,7 +7,7 @@ import { reedStockPath } from "../../src/app/reedStockCard.ts";
 import { DEFAULT_SCENE } from "../../src/app/scene.ts";
 import { SceneCommittedStore, SceneGardenStore } from "../../src/app/scenePersistence.ts";
 import { getMaterialDefinitions, prepareMaterialInsertion, prepareReedStockInsertion, serializePlantGraph,
-  successfulSeatIdentity, toCanonicalPlantGraph, validatePlantGraph, type ReedStock } from "../../src/core/index.ts";
+  fromCanonicalPlantGraph, successfulSeatIdentity, toCanonicalPlantGraph, validatePlantGraph, type ReedStock } from "../../src/core/index.ts";
 import { TransactionCoordinator } from "../../src/input/index.ts";
 import { getMaterialAppearance } from "../../src/presentation/materialAppearance.ts";
 
@@ -20,8 +20,8 @@ test("Reed remains one card; explicit stock has the same seat identity, its own 
   for (let n = 1; n <= 32; n++) {
     const identity = successfulSeatIdentity(n);
     const normal = prepareMaterialInsertion("reed", n, base); assert.ok(normal.ok);
-    const mixed = prepareReedStockInsertion("mixed", n, base); assert.ok(mixed.ok);
-    assert.equal(serializePlantGraph(normal.graph), serializePlantGraph(mixed.graph));
+    const original = prepareReedStockInsertion("original", n, base); assert.ok(original.ok);
+    assert.equal(serializePlantGraph(normal.graph), serializePlantGraph(original.graph));
     for (const stock of ["short","tall"] as const) {
       const p = prepareReedStockInsertion(stock, n, base); assert.ok(p.ok);
       assert.equal(p.plantId, identity.id); assert.equal(p.seed, identity.seed);
@@ -79,4 +79,45 @@ test("real app reservation, drag ghost, seated graph, save/reload, and Garden al
     arrangement:{scene:DEFAULT_SCENE,camera,successfulPlantOrdinal:2,plants}});
   const copy = new SceneGardenStore("copy",undefined,storage); copy.load(); copy.importBackup(garden.exportRaw());
   assert.deepEqual(copy.load().entries[0].arrangement.plants,plants);
+});
+
+
+test("seven Mixed tray reservations deal actual sizes and skip unrelated cuttings, previews and undone reeds", () => {
+  const initial = { plants: new Map(), camera, selectedPlantId: null, successfulPlantOrdinal: 0 };
+  let c = new TransactionCoordinator(createDomainAdapters(), initial);
+  const prepare = (id = "reed") => IkebanaApp.prototype["prepareMaterialInsertion"].call({
+    coordinator: c, ui: { state: { reedStock: "mixed" } },
+  } as unknown as IkebanaApp, id)!;
+  const seat = (id = "reed") => {
+    const r = prepare(id);
+    assert.ok(c.beginInsert(1, r, {}, { base, valid: true }).ok);
+    assert.ok(c.release(1).ok);
+    return r.graph;
+  };
+  const versions = ["reed-short-v1", "reed-tall-v1", "reed-v1", "reed-short-v1", "reed-tall-v1", "reed-v1", "reed-short-v1"];
+  for (const [index, version] of versions.entries()) {
+    if (index === 1) {
+      seat("flowering-branch");
+      const r = prepare();
+      assert.ok(c.beginInsert(1, r, {}, { base, valid: false }).ok);
+      c.release(1);
+      assert.equal(serializePlantGraph(prepare().graph), serializePlantGraph(r.graph));
+    }
+    const g = seat();
+    assert.equal(g.generatorVersion, version);
+    const length = g.branches.get(g.rootBranchId)!.activeLength;
+    if (version === "reed-short-v1") assert.ok(length >= 2.20 && length <= 3.10);
+    if (version === "reed-tall-v1") assert.ok(length >= 5.25 && length <= 6.25);
+    if (index === 2) {
+      // Reconstruct from canonical saved graphs; no extra sequence counter.
+      const d = c.getDocumentSnapshot();
+      const reloaded = new Map([...d.plants].map(([id, graph]) => [id, fromCanonicalPlantGraph(toCanonicalPlantGraph(graph))]));
+      c = new TransactionCoordinator(createDomainAdapters(), { ...d, plants: reloaded });
+    }
+  }
+  const consumed = c.getDebugState().successfulPlantOrdinal;
+  assert.equal(prepare().graph.generatorVersion, "reed-tall-v1");
+  assert.ok(c.commandUndo().ok);
+  assert.equal(prepare().graph.generatorVersion, "reed-short-v1");
+  assert.equal(prepare().ordinal, consumed + 1);
 });

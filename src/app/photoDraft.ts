@@ -24,6 +24,7 @@ export interface PhotoDraft {
   roll: number;
   lighting: PhotoLightingId;
   lightDirection: PhotoLightDirection;
+  wallShadow: boolean;
   finish: PhotoAdjustments;
   showingOriginal: boolean;
   grid: boolean;

@@ -540,6 +540,8 @@ The studio-craft presentation expansion adds stable Chalk/Iron color IDs, Satin/
 
 The same presentation pass adds a stable `plinth` perch ID and refines the existing stone and bench draws. Perches retain the exact vessel contact height and never move plants or planting targets. Previously kept stone/bench scenes receive the refined draw; their already-saved cover pixels are not rewritten. Each perch owns and disposes its procedural resources. Transparent photos omit the floor and all perches.
 
+Clothbound books (`books`) is an additional saved perch. Its level top cover spans the footprints of all selected vessels, including both vessels of a pair. The books meet one another and the floor below the original ceramic contact height; choosing this perch never moves the camera, ceramic, planting beds or cuttings. Existing perch IDs and the default Ground are unchanged. Older readers that do not know the new ID refuse the scene rather than substituting a different perch.
+
 Photograph now separates **Prepare PNG** from explicit Download, supported file Share, and Open image. Preparation retains a visible PNG and does not claim that a device saved it. A scene/framing change, close/reopen, or graphics loss invalidates pending encoding; an earlier prepared image remains available while the dialog stays open and is labelled when its frame is older. Share starts directly from its explicit button, and cancellation never initiates a download. Composition guides are UI only and never enter PNGs, Garden covers or saved scenes. Keep remains an explicit Garden write; preparation and delivery do not save the working bowl. Studio lighting remains the original default; optional photographic light presets are stored as presentation metadata.
 
 The PNG defaults to a 1600-pixel long edge. Save also offers an explicit
@@ -699,6 +701,18 @@ and the single shadow map are still the preset's. A non-default placement is
 optional sceneVersion2 `photoLightDirection` metadata. The photo draft, PNG,
 kept view, comparison and working copy agree, with no changes to the botanical
 graph or camera. Visit's shared room lighting is unchanged.
+
+### Near wall in Photograph
+
+**Near wall · cast shadows** moves the current studio surface just behind the
+bowl, perch and visible cuttings, facing Front. Its colour/paint remains the
+chosen backdrop. Only the existing key makes the shadow. **Low front** is an
+independent Light from position that lets the cast reach the wall; side and rear
+light can leave it blank. The wall never casts its own shadow. Painted scenery and
+Transparent disable and clear the option. Off is the historical draw. A kept near
+wall stores optional v2 `photoWallShadow: true`; old readers refuse it and
+existing documents are unchanged. Preview, PNG and kept-scene viewing use the
+same stage; Visit retains its own room. No cutting, seat or control point moves.
 
 ### Deliberate Photograph close-ups — October 14 owner revision
 

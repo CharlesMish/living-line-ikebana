@@ -93,7 +93,7 @@ test("routing keeps preview, workbench, vessel study and ordinary legacy keys se
  assert.ok(sceneStorageKeys(new URL("https://example.test"), false, "long-bed").studio.includes("long-bed"));
 });
 test("strict scene validation rejects fallback substitutions and invalid canonical identity", () => {
- for (const patch of [{ photoLightDirection: "right" }, { photoLightDirection: "future", sceneVersion: 2 }, { photoLighting: "future", sceneVersion: 2 }, { photoLighting: "window" }, { colorId: "future" }, { finishId: "future" }, { backdropId: "future" }, { perchId: "future" }, { photoFormat: "future" }, { stemFibers: 1 }]) assert.throws(() => validateScene({ ...scene, ...patch }));
+ for (const patch of [{photoWallShadow:true},{photoWallShadow:false,sceneVersion:2},{photoWallShadow:"true",sceneVersion:2},{photoWallShadow:true,sceneVersion:2,backdropId:"garden"}, { photoLightDirection: "right" }, { photoLightDirection: "future", sceneVersion: 2 }, { photoLighting: "future", sceneVersion: 2 }, { photoLighting: "window" }, { colorId: "future" }, { finishId: "future" }, { backdropId: "future" }, { perchId: "future" }, { photoFormat: "future" }, { stemFibers: 1 }]) assert.throws(() => validateScene({ ...scene, ...patch }));
  assert.throws(() => parseSceneStudio(JSON.stringify({ ...JSON.parse(legacyStudio), nextSuccessfulOrdinal: 1 })), /identity/);
 });
 test("every registered color, surface, backdrop and perch survives working save and Garden backup without botanical changes", () => {
@@ -102,6 +102,7 @@ test("every registered color, surface, backdrop and perch survives working save 
   ...VESSEL_FINISHES.map(finish => ({ ...DEFAULT_SCENE, finishId: finish.id })),
   ...PHOTO_BACKDROPS.map(backdrop => ({ ...DEFAULT_SCENE, backdropId: backdrop.id })),
   ...PHOTO_PERCHES.map(perch => ({ ...DEFAULT_SCENE, perchId: perch.id })),
+  { ...DEFAULT_SCENE, sceneVersion:2 as const, backdropId:"sage" as const, photoWallShadow:true as const, photoLightDirection:"front" as const },
   ...PHOTO_LIGHTING.flatMap(light => PHOTO_LIGHT_DIRECTIONS.map(dir => withPhotoLighting(DEFAULT_SCENE, light.id, dir.id))),
   { ...DEFAULT_SCENE, colorId: "iron", finishId: "speckled", backdropId: "mist" as const, perchId: "plinth" as const },
  ];

@@ -1,5 +1,6 @@
+import { supportsWallShadow } from "../presentation/photoShadowWall.ts";
 import { NEUTRAL_PHOTO_ADJUSTMENTS, PHOTO_ADJUSTMENT_CONTROLS, neutralPhotoAdjustments, validatePhotoAdjustments, type PhotoAdjustments } from "../presentation/photoAdjustments.ts";
-import { DEFAULT_SCENE, sceneProfile, validateScene, withPhotoAdjustments, withPhotoLighting, type SceneSettings } from "./scene.ts";
+import { DEFAULT_SCENE, sceneProfile, withPhotoAdjustments, withPhotoLighting, withPhotoWallShadow, type SceneSettings } from "./scene.ts";
 import { fromCanonicalPlantGraph } from "../core/index.ts";
 import { STUDIO_VERTICAL_FOV, ThreeStudio, type CanonicalView, type StudioCameraPose } from "../presentation/ThreeStudio.ts";
 import { detailPhotoFraming, PHOTO_FRAMING_CONTROLS, type PhotoFraming } from "../presentation/photoFraming.ts";
@@ -74,7 +75,9 @@ export class Photograph {
         <label>Perch <select id="photo-perch"></select></label>
         <label>Lighting <select id="photo-lighting"></select></label><p id="photo-lighting-description" class="panel-note"></p>
         <label>Light from <select id="photo-light-direction" aria-describedby="photo-direction-help"></select></label>
-        <p id="photo-direction-help" class="panel-note">Left, right and behind are relative to the bowl’s Front view.</p>
+        <p id="photo-direction-help" class="panel-note">Light directions are relative to the bowl’s Front view.</p>
+        <label class="photo-check"><input id="photo-wall-shadow" type="checkbox" aria-describedby="photo-wall-help"> Near wall · cast shadows</label>
+        <p id="photo-wall-help" class="panel-note"></p>
         <label class="photo-check"><input id="photo-fibers" type="checkbox"> Subtle stem fibers</label>
         </fieldset></section>
         <section id="photo-panel-frame" class="photo-panel" role="tabpanel" aria-labelledby="photo-tab-frame" tabindex="0" hidden>
@@ -150,6 +153,7 @@ export class Photograph {
       this.message("Photo setup reset to the bowl’s current setting and view.");
     }, { signal });
     this.find("photo-backdrop").addEventListener("change", () => this.stage(), { signal });
+    this.find("photo-wall-shadow").addEventListener("change", () => this.stage(), { signal });
     this.find("photo-perch").addEventListener("change", () => this.stage(), { signal });
     this.find("photo-light-direction").addEventListener("change", () => this.lighting(), { signal });
     this.find("photo-lighting").addEventListener("change", () => this.lighting(), { signal });
@@ -267,6 +271,7 @@ export class Photograph {
     for (const [id, value] of [["photo-backdrop", draft?.backdrop ?? scene.backdropId], ["photo-perch", draft?.perch ?? scene.perchId], ["photo-format", draft?.format ?? scene.photoFormat]]) this.find<HTMLSelectElement>(id).value = value;
     this.pose = structuredClone(draft?.pose ?? this.snapshot!.camera);
     this.find<HTMLSelectElement>("photo-view").value = draft?.view ?? "current";
+    this.find<HTMLInputElement>("photo-wall-shadow").checked = draft?.wallShadow ?? !!scene.photoWallShadow;
     this.find<HTMLInputElement>("photo-fibers").checked = draft?.fibers ?? scene.stemFibers;
     this.studio?.setStemFibers(this.find<HTMLInputElement>("photo-fibers").checked);
     for (const { id, neutral } of PHOTO_FRAMING_CONTROLS) this.find<HTMLInputElement>(`photo-${id}`).value = String(draft?.[id] ?? neutral);
@@ -293,6 +298,7 @@ export class Photograph {
       pose: this.pose, view: this.value("photo-view") as PhotoDraft["view"],
       zoom: Number(this.value("photo-zoom")), horizontal: Number(this.value("photo-horizontal")), vertical: Number(this.value("photo-vertical")),
       yaw: Number(this.value("photo-yaw")), pitch: Number(this.value("photo-pitch")), roll: Number(this.value("photo-roll")),
+      wallShadow: this.find<HTMLInputElement>("photo-wall-shadow").checked,
       lighting: validatePhotoLighting(this.value("photo-lighting")),
       lightDirection: validatePhotoLightDirection(this.value("photo-light-direction")),
       finish: this.currentFinish(), showingOriginal: this.showingOriginal,
@@ -310,7 +316,12 @@ export class Photograph {
     const backdrop = this.value("photo-backdrop") as PhotoBackdrop;
     this.backdropPicker.update(backdrop);
     this.find<HTMLSelectElement>("photo-perch").disabled = backdrop === "transparent";
-    this.studio?.setPhotoStage(backdrop, this.value("photo-perch") as PhotoPerch);
+    const wall = this.find<HTMLInputElement>("photo-wall-shadow");
+    wall.disabled = !supportsWallShadow(backdrop);
+    if (wall.disabled) wall.checked = false;
+    this.find("photo-wall-help").textContent = wall.disabled ? "Choose a studio wall to catch a shadow."
+      : "Bring the backdrop up behind the bowl. Low front light casts the longest shadow onto it.";
+    this.studio?.setPhotoStage(backdrop, this.value("photo-perch") as PhotoPerch, wall.checked);
     this.find("photo-size").textContent = this.sizeLabel();
   }
   private exportSize(): PhotoExportSize { return this.value("photo-resolution") === "large" ? "large" : "standard"; }
@@ -456,8 +467,9 @@ export class Photograph {
     if (!this.snapshot?.plants.length || !this.actions.canKeep() || !this.studio) return;
     try {
       const thumbnail = makePhotoCover(this.capture());
-      const scene = validateScene(withPhotoLighting(withPhotoAdjustments({ ...(this.snapshot.scene ?? DEFAULT_SCENE),
-        backdropId: this.value("photo-backdrop") as PhotoBackdrop, perchId: this.value("photo-perch") as PhotoPerch, photoFormat: this.value("photo-format") as PhotoFormat, stemFibers: this.find<HTMLInputElement>("photo-fibers").checked }, this.showingOriginal ? { ...NEUTRAL_PHOTO_ADJUSTMENTS } : this.currentFinish()), this.value("photo-lighting") as PhotoLightingId, validatePhotoLightDirection(this.value("photo-light-direction"))));
+      const setting = withPhotoWallShadow({ ...(this.snapshot.scene ?? DEFAULT_SCENE),
+        backdropId: this.value("photo-backdrop") as PhotoBackdrop, perchId: this.value("photo-perch") as PhotoPerch, photoFormat: this.value("photo-format") as PhotoFormat, stemFibers: this.find<HTMLInputElement>("photo-fibers").checked }, this.find<HTMLInputElement>("photo-wall-shadow").checked);
+      const scene = withPhotoLighting(withPhotoAdjustments(setting, this.showingOriginal ? { ...NEUTRAL_PHOTO_ADJUSTMENTS } : this.currentFinish()), this.value("photo-lighting") as PhotoLightingId, validatePhotoLightDirection(this.value("photo-light-direction")));
       const snapshot = validateArrangement({ ...this.snapshot, scene, camera: this.studio.getCameraPose() }, Infinity);
       const id = this.actions.keep(snapshot, thumbnail, this.value("photo-name"));
       this.dialog.dataset.keptId = id;

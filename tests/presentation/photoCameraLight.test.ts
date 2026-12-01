@@ -205,7 +205,7 @@ test("side and rear keys cross the bowl, keep the same rig, and reset to each ex
       const v = key.position;
       assert.ok(Math.abs(v.length() - radius) < 1e-10);
       assert.ok(v.y > 0 && v.y < Math.hypot(v.x, v.z), "grazing key casts longer shadows");
-      assert.ok(direction === "left" ? v.x < -1 && Math.abs(v.z) < 1e-8 :
+      assert.ok(direction === "front" ? v.z > 1 && v.x < 0 && v.y / Math.hypot(v.x, v.z) < .5 : direction === "left" ? v.x < -1 && Math.abs(v.z) < 1e-8 :
         direction === "right" ? v.x > 1 && Math.abs(v.z) < 1e-8 : v.z < -1 && Math.abs(v.x) < 1e-8);
       assert.ok(v.x * fill.position.x + v.z * fill.position.z < 0, "fill remains on the opposite side");
       assert.equal(a.key, key); assert.equal(a.fill, fill); assert.equal(key.shadow, shadow);

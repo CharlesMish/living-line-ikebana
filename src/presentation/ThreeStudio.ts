@@ -14,6 +14,7 @@ import { createBellToneUpdater } from "./botanicalToneMaterials.ts";
 import { resolveBotanicalAppearance, validateBotanicalTones, type BotanicalAppearance, type BotanicalTones } from "./botanicalTones.ts";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { createPhotoPerch, MAX_PHOTO_EDGE, PHOTO_COLORS, type PhotoBackdrop, type PhotoPerch } from "./photoStage.ts";
+import { createPhotoShadowWall, shadowWallPlaneZ, supportsWallShadow } from "./photoShadowWall.ts";
 import { disposePhotoPerch } from "./perchSurfaces.ts";
 import { fitAtmosphericBackdrop } from "./atmosphericBackdrops.ts";
 import { createPaintedBackdrop, isPaintedBackdrop, type PaintedBackdrop } from "./materialBackdrops.ts";
@@ -421,6 +422,9 @@ export class ThreeStudio {
   private readonly options: Required<Pick<ThreeStudioOptions, "maxPixelRatio" | "debugHitTargets">>
     & Pick<ThreeStudioOptions, "onViewChange" | "pinnateDraw" | "fanLeafDraw" | "surfaceDraw" | "stageLens" | "onCanvasResize" | "photography" | "vesselProfile" | "vesselAppearance" | "placeCue">;
   private photoPerch: THREE.Group | null = null;
+  private shadowWall: ReturnType<typeof createPhotoShadowWall> | null = null;
+  private wallSupportRear = 0;
+  private wallBoundsDirty = false;
   private paintedBackdrop: { id: PaintedBackdrop; texture: THREE.DataTexture } | null = null;
   private photoGrade?: PhotoGrade;
   private photoLightRig?: PhotoLightRig;
@@ -1516,6 +1520,7 @@ export class ThreeStudio {
   }
 
   upsertGraph(graph: PlantGraph, hints: GraphUpdateHints = {}) {
+    if (this.shadowWall) this.wallBoundsDirty = true;
     let visual = this.plants.get(graph.id);
     if (!visual) {
       visual = this.createPlantVisual(graph, false);
@@ -1648,6 +1653,7 @@ export class ThreeStudio {
 
   /** Comparison passes 1 so neither arrangement is fit or rescaled to its pane. */
   setBotanicalWorldScale(scale: number) {
+    if (this.shadowWall) this.wallBoundsDirty = true;
     if (!Number.isFinite(scale) || scale <= 0) return;
     this.botanicalRoot.scale.setScalar(scale);
     this.requestRender();
@@ -1658,6 +1664,7 @@ export class ThreeStudio {
   }
 
   removeGraph(plantId: string) {
+    if (this.shadowWall) this.wallBoundsDirty = true;
     const visual = this.plants.get(plantId);
     if (!visual) return;
     this.botanicalRoot.remove(visual.group);
@@ -2354,7 +2361,8 @@ export class ThreeStudio {
   }
 
   /** Session-only scene dressing. The vessel and all plants keep world coordinates. */
-  setPhotoStage(backdrop: PhotoBackdrop, perch: PhotoPerch) {
+  setPhotoStage(backdrop: PhotoBackdrop, perch: PhotoPerch, nearWall = false) {
+    this.clearPhotoShadowWall();
     const floor = this.scene.getObjectByName("studio-floor") as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
     if (this.photoPerch) { this.scene.remove(this.photoPerch); disposePhotoPerch(this.photoPerch); }
     const created = createPhotoPerch(backdrop === "transparent" ? "ground" : perch, this.getVesselPresentation().vessels); this.photoPerch = created.group;
@@ -2372,9 +2380,24 @@ export class ThreeStudio {
       const colors = PHOTO_COLORS[backdrop];
       this.scene.background = this.paintedBackdrop?.texture ?? new THREE.Color(colors.wall);
       this.scene.fog = new THREE.Fog(colors.wall, 13, 27);
+      if (nearWall && supportsWallShadow(backdrop)) {
+        this.shadowWall = createPhotoShadowWall(colors.wall, this.paintedBackdrop?.texture);
+        const rear = this.getVesselPresentation().vessels.map(support => support.footprintXZ.minZ);
+        const perchBounds = new THREE.Box3().setFromObject(created.group);
+        this.wallSupportRear = Math.min(...rear, perchBounds.min.z);
+        this.shadowWall.position.y = created.floorY;
+        this.wallBoundsDirty = true; this.scene.add(this.shadowWall);
+      }
       floor.material.color.setHex(colors.floor); this.renderer?.setClearColor(colors.wall, 1);
     }
     this.requestRender();
+  }
+
+  private clearPhotoShadowWall() {
+    if (!this.shadowWall) return;
+    this.shadowWall.removeFromParent();
+    this.shadowWall.geometry.dispose(); this.shadowWall.material.dispose();
+    this.shadowWall = null; this.wallBoundsDirty = false;
   }
 
   /** Saved photographic appearance. Reuses the existing owned light rig; graph,
@@ -2494,6 +2517,10 @@ export class ThreeStudio {
       this.scene.fog.far = fog.far;
     }
     this.stemOverlaps?.update(this.camera, this.canvas!.getBoundingClientRect().height);
+    if (this.shadowWall && this.wallBoundsDirty) {
+      this.shadowWall.position.z = shadowWallPlaneZ(this.wallSupportRear, this.botanicalRoot);
+      this.wallBoundsDirty = false;
+    }
     if (this.paintedBackdrop) fitAtmosphericBackdrop(this.paintedBackdrop.texture, this.camera.aspect);
     this.renderer.render(this.scene, this.camera);
     this.photoGrade?.apply(this.renderer);
@@ -2589,6 +2616,7 @@ export class ThreeStudio {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     this.photoGrade?.dispose();
+    this.clearPhotoShadowWall();
     if (this.photoLightRig) disposePhotoLighting(this.photoLightRig);
     if (this.paintedBackdrop) {
       this.paintedBackdrop.texture.dispose(); this.paintedBackdrop = null; this.scene.background = null;

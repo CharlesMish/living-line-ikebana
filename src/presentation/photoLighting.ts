@@ -14,6 +14,7 @@ export function validatePhotoLighting(value: unknown): PhotoLightingId {
 
 export const PHOTO_LIGHT_DIRECTIONS = [
   { id: "preset", label: "Preset position" },
+  { id: "front", label: "Low front" },
   { id: "left", label: "Left" }, { id: "right", label: "Right" },
   { id: "back", label: "Behind the bowl" },
 ] as const;
@@ -53,8 +54,8 @@ export function applyPhotoLighting(rig: PhotoLightRig, value?: PhotoLightingId, 
     // The Front camera looks down -Z. Lights are attached to the room, not
     // the camera; panning or photographing the reverse must not swing a shadow.
     // A 42° elevation gives the low vessel and thin stems a readable shadow.
-    const azimuth = direction === "back" ? Math.PI : direction === "left" ? -Math.PI / 2 : Math.PI / 2;
-    const radius = rig.key.position.length(), elevation = THREE.MathUtils.degToRad(42);
+    const azimuth = direction === "front" ? THREE.MathUtils.degToRad(-22) : direction === "back" ? Math.PI : direction === "left" ? -Math.PI / 2 : Math.PI / 2;
+    const radius = rig.key.position.length(), elevation = THREE.MathUtils.degToRad(direction === "front" ? 23 : 42);
     const swing = azimuth - Math.atan2(rig.key.position.x, rig.key.position.z);
     const reach = radius * Math.cos(elevation);
     rig.key.position.set(reach * Math.sin(azimuth), radius * Math.sin(elevation), reach * Math.cos(azimuth));

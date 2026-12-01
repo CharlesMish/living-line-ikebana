@@ -608,3 +608,23 @@ test("print size affects only the delivered PNG; Garden and frame remain unchang
     assert.equal(h.find("photo-result-size").textContent, "1600 × 1600");
   } finally { h.close(); }
 });
+
+test("near wall is opt-in; Sage shadows follow draft, Keep and restore, and scenic/transparent never keep a wall", async () => {
+  const h = setup(), change = (id: string, value: string) => { h.find(id).value = value; h.find(id).dispatchEvent(new Event("change")); };
+  try {
+    const wall = h.find("photo-wall-shadow"); assert.equal(wall.checked, false);
+    change("photo-backdrop", "sage"); change("photo-light-direction", "front");
+    h.click("photo-export"); wall.checked = true; wall.dispatchEvent(new Event("change")); await h.finishEncode();
+    assert.equal(h.find("photo-result").hidden, true, "the pending PNG used the distant backdrop");
+    h.click("photo-return"); h.click("photo-open"); assert.equal(wall.checked, true);
+    h.click("photo-keep"); const kept = h.kept.at(-1) as ReturnType<typeof createWorkbenchFixture>;
+    assert.equal(kept.scene?.photoWallShadow, true); assert.equal(kept.scene.photoLightDirection, "front");
+    h.click("photo-close"); h.context = null; h.snapshot = kept; h.click("photo-open");
+    assert.equal(wall.checked, true); assert.equal(h.find("photo-backdrop").value, "sage");
+    for (const id of ["hills","garden","transparent"]) {
+      change("photo-backdrop", id); assert.equal(wall.disabled, true); assert.equal(wall.checked, false);
+      change("photo-backdrop", "sage"); assert.equal(wall.disabled, false); assert.equal(wall.checked, false);
+      wall.checked = true; wall.dispatchEvent(new Event("change"));
+    }
+  } finally { h.close(); }
+});

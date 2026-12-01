@@ -438,6 +438,19 @@ This section is provisional: it documents diagnostic instrumentation, not a craf
   Testing tools for comparing bend variants and exporting telemetry. Hidden tools
   are inert and cannot dispatch variant/export commands from their controls. Explicit `?bend=touch`
   links and the test bridge remain available; help describes the active grammar.
+- **Shape one reed** is an opt-in practice bowl opened from the Guide. It starts
+  with one selected reed on the player's vessel and uses ordinary Aim, fixed-point
+  Bend and Step Back/Orbit. Choose any prompt or leave at any time; there is no
+  score, required angle or cut. Switching prompts or leaving cancels a live grab.
+  Practice has its own in-memory coordinator and never saves an arrangement,
+  Garden entry, seat ordinal, lesson progress or acquisition telemetry. Return
+  restores the same working coordinator, Undo, camera, selection and controls.
+  Reload opens the last saved working bowl by the normal startup path.
+  With the bend-stations study active, the Bend prompt can move the pale point
+  to Lower, Middle or Upper. Reset reed replaces only the practice specimen with
+  the same straight stock and front camera. Neither action writes to the working
+  document. The explicit study link `?experiment=bend-stations#practice-bend`
+  enters that prompt once, consuming the fragment so a reload returns to work.
 - The optional Line and water study is a native disclosure in the help panel.
   Opening/closing it changes no graph, camera, saved data, inventory or ordinal.
   Opening the containing guide cancels an active gesture through the existing

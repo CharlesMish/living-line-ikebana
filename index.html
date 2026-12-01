@@ -20,6 +20,24 @@
       <div id="studio" class="studio" aria-label="Ikebana arrangement space"></div>
 
       <header class="top-chrome" aria-label="Studio controls">
+        <section id="reed-lesson" aria-labelledby="reed-lesson-title" hidden>
+          <div class="reed-lesson-heading">
+            <h2 id="reed-lesson-title" tabindex="-1" aria-describedby="reed-lesson-hint">Shape one reed</h2>
+            <button type="button" class="quiet-button" id="reed-lesson-return">Return to my bowl</button>
+          </div>
+          <div class="reed-lesson-steps" role="group" aria-label="Try a gesture">
+            <button type="button" data-reed-step="lean" aria-pressed="true">1 · Lean</button>
+            <button type="button" data-reed-step="bend" aria-pressed="false">2 · Bend</button>
+            <button type="button" data-reed-step="look" aria-pressed="false">3 · Step Back</button>
+          </div>
+          <div id="reed-bend-study" class="reed-lesson-steps" role="group" aria-label="Practice bend point" hidden>
+            <button type="button" data-practice-station="lower" aria-pressed="false">Lower</button>
+            <button type="button" data-practice-station="middle" aria-pressed="true">Middle</button>
+            <button type="button" data-practice-station="upper" aria-pressed="false">Upper</button>
+            <button type="button" id="reed-reset">Reset reed</button>
+          </div>
+          <p id="reed-lesson-hint" aria-live="polite" aria-atomic="true"></p>
+        </section>
         <div class="top-row">
           <div class="wordmark" aria-label="Living Line">
             <span class="wordmark-mark" aria-hidden="true"></span>
@@ -657,6 +675,10 @@
           </div>
           <button id="experiment-close" class="icon-button" type="button" aria-label="Close guide">×</button>
         </div>
+        <section class="reed-lesson-invitation" aria-label="Practice with one cutting">
+          <p>Try leaning and bending a single reed in a practice bowl. Your own arrangement stays here.</p>
+          <button type="button" id="reed-lesson-start" class="quiet-button">Shape one reed</button>
+        </section>
         <ol class="craft-guide">
           <li><strong>Place.</strong> Drag the selected cutting onto the pins. Open Materials to choose another; choosing does not place it.</li>
           <li><strong>Aim.</strong> Drag a branch to turn its continuation.</li>

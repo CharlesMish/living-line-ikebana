@@ -244,6 +244,8 @@ const appearances: Readonly<Record<string, MaterialAppearance>> = Object.freeze(
   "bare-branch-v1": bare,
   "single-flower-v1": singleFlower,
   "reed-v1": reed,
+  "reed-short-v1": reed,
+  "reed-tall-v1": reed,
   "broad-blade-v1": Object.freeze({ ...leafy,
     branchColors: Object.freeze({ trunk: 0x63804c, lateral: 0x63804c, twig: 0x63804c, pedicel: 0x63804c, petiole: 0x63804c }),
     leaf: Object.freeze({ ...leafy.leaf, color: 0x426d45, roughness: 0.59 }),

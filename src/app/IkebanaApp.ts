@@ -3,6 +3,7 @@ import { BotanicalTonesUI } from "./botanicalTonesUI.ts";
 import { DEFAULT_SCENE, sceneProfile, validateScene, type SceneSettings } from "./scene.ts";
 import { SceneCommittedStore, SceneGardenStore, sceneStorageKeys } from "./scenePersistence.ts";
 import { Photograph } from "./photograph.ts";
+import { reedStockState } from "./reedStockCard.ts";
 import { WorkingBackdropUI } from "./workingBackdropUI.ts";
 import { captureFlowerHeadTilt, flowerHeadTiltRotation, singleFlowerHead, type FlowerHeadTiltFrame } from "./flowerHeadAim.ts";
 import { VesselAppearanceUI } from "../study/vesselAppearanceUI.ts";
@@ -19,6 +20,8 @@ import {
   getMaterialDefinitions,
   legalBendStation,
   normalize,
+  nextMixedReed,
+  prepareReedStockInsertion,
   previewPrune,
   sampleBranch,
   toCanonicalPlantGraph,
@@ -999,6 +1002,13 @@ export class IkebanaApp {
           viewMenuOpen: false,
           experimentPanelOpen: false,
         });
+        break;
+      }
+      case "choose-reed-stock": {
+        if (this.workingSession || !this.ui.state.trayEnabled || this.ui.state.selectedMaterialId !== "reed") break;
+        this.cancelPlaceReadiness("interrupt");
+        this.interruptActive("view-command", false);
+        this.ui.setState({ reedStock: command.stock });
         break;
       }
       case "select-material": {
@@ -2188,6 +2198,12 @@ export class IkebanaApp {
   private preventDefault = (event: Event) => event.preventDefault();
 
   private prepareMaterialInsertion(materialId: string) {
+    const stock = this.ui?.state?.reedStock;
+    if (materialId === "reed" && stock) {
+      const specimen = stock === "mixed" ? nextMixedReed(this.coordinator.getPresentationState().document.plants.values()) : stock;
+      const result = prepareReedStockInsertion(specimen, this.coordinator.getDebugState().successfulPlantOrdinal + 1, KENZAN_BASE);
+      return result.ok ? result : null;
+    }
     const prepared = prepareMaterialInsertionForApp(
       materialId,
       this.coordinator.getDebugState().successfulPlantOrdinal,
@@ -2297,6 +2313,8 @@ export class IkebanaApp {
       bendStationSelected: showStationChoices && stationBranch
         ? selectBendStation(stationBranch, this.bendStationPreference)?.id ?? null
         : null,
+      ...reedStockState(debug.successfulPlantOrdinal, selectedGraph?.generatorVersion),
+      nextMixedReed: nextMixedReed(presentation.document.plants.values()),
     });
 
     const active = presentation.active;

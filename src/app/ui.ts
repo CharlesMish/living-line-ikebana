@@ -1,4 +1,6 @@
 import type { BendStationId, BendStationsMode } from "./bendStations.ts";
+import { bindReedStockCard } from "./reedStockCard.ts";
+import type { ReedSpecimen, ReedStock } from "../core/reed.ts";
 import type { CraftCue } from "./craftCues.ts";
 
 /** Idle card copy when tap-to-place is on. Builds without tap keep "drag to the pins". */
@@ -29,6 +31,9 @@ export interface UIState {
   canRemove: boolean;
   selectedCuttingName: string | null;
   selectedMaterialId: string;
+  reedStock: ReedStock;
+  nextStockOrdinal: number;
+  nextMixedReed: ReedSpecimen;
   bendVariant: BendVariant;
   bendStationsMode: BendStationsMode;
   /** Distinct station ids worth offering. Fewer than two hides the selector. */
@@ -73,6 +78,7 @@ export type UICommand =
       clientX: number;
       clientY: number;
     }
+  | { kind: "choose-reed-stock"; stock: ReedStock }
   | { kind: "activate-material"; materialId: string }
   | {
       kind: "arm-material-pointer";
@@ -144,6 +150,9 @@ const DEFAULT_STATE: UIState = {
   canRemove: false,
   selectedCuttingName: null,
   selectedMaterialId: "flowering-branch",
+  reedStock: "mixed",
+  nextStockOrdinal: 1,
+  nextMixedReed: "short",
   bendVariant: "fixed-bead",
   bendStationsMode: "off",
   bendStationChoices: [],
@@ -378,6 +387,8 @@ export function createUIBindings(options: CreateUIBindingsOptions = {}): UIBindi
     if (pressed === last) materialOptions.scrollTop = materialOptions.scrollHeight;
   }
 
+  const syncReedStock = bindReedStockCard(root, sourceCard, controller.signal,
+    (stock, event) => emit({ kind: "choose-reed-stock", stock }, event));
   function render(): void {
     preventionToggle.setAttribute("aria-pressed", String(currentState.preventStemOverlaps));
     preventionToggle.textContent = `Prevent overlaps (study): ${currentState.preventStemOverlaps ? "on" : "off"}`;
@@ -471,6 +482,8 @@ export function createUIBindings(options: CreateUIBindingsOptions = {}): UIBindi
     } else if (sourceCard.dataset.materialId !== currentState.selectedMaterialId && !currentState.trayDragging) {
       sourceCard.dataset.materialId = currentState.selectedMaterialId;
     }
+    syncReedStock(currentState.selectedMaterialId === "reed", currentState.reedStock, currentState.nextMixedReed, currentState.nextStockOrdinal,
+      currentState.trayEnabled, currentState.trayDragging);
     if (placeTap) {
       const ready = currentState.placeReady;
       const label = sourceCard.querySelector(".material-name")?.textContent?.trim() || "cutting";

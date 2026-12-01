@@ -1,6 +1,6 @@
 import { withBotanicalTones } from "./scene.ts";
 import { BotanicalTonesUI } from "./botanicalTonesUI.ts";
-import { DEFAULT_SCENE, sceneProfile, validateScene, type SceneSettings } from "./scene.ts";
+import { DEFAULT_SCENE, sceneProfile, validateScene, withPhotoWallShadow, type SceneSettings } from "./scene.ts";
 import { SceneCommittedStore, SceneGardenStore, sceneStorageKeys } from "./scenePersistence.ts";
 import { Photograph } from "./photograph.ts";
 import { WorkingBackdropUI } from "./workingBackdropUI.ts";
@@ -415,11 +415,11 @@ export class IkebanaApp {
   private createStudio() {
     const studio = new ThreeStudio(this.canvas, {
       debugHitTargets: this.config.debug, pinnateDraw: this.config.pinnateDraw, fanLeafDraw: this.config.fanLeafDraw, surfaceDraw: this.config.surfaceDraw,
-      vesselProfile: sceneProfile(this.scene), vesselAppearance: this.scene, botanicalTones: this.scene.botanicalTones, photoAdjustments: this.scene.photoAdjustments, photoLighting: this.scene.photoLighting, stageLens: true,
+      vesselProfile: sceneProfile(this.scene), vesselAppearance: this.scene, botanicalTones: this.scene.botanicalTones, photoAdjustments: this.scene.photoAdjustments, photoLighting: this.scene.photoLighting, photoLightDirection: this.scene.photoLightDirection, stageLens: true,
       placeCue: this.config.placeCue,
       onCanvasResize: () => this.onViewportChanged(),
     });
-    studio.setPhotoStage(this.scene.backdropId, this.scene.perchId);
+    studio.setPhotoStage(this.scene.backdropId, this.scene.perchId, this.scene.photoWallShadow);
     studio.setStemFibers(this.scene.stemFibers);
     return studio;
   }
@@ -428,7 +428,7 @@ export class IkebanaApp {
     this.scene = next; this.vesselAppearance = next; this.config.vesselProfile = sceneProfile(next);
     this.root.dataset.vesselStudy = next.layoutId;
     if (rebuild) { this.studio.dispose(); this.studio = this.createStudio(); this.measureStage(); }
-    else { this.studio.setPhotoLighting(next.photoLighting); this.studio.setPhotoAdjustments(next.photoAdjustments); this.studio.setBotanicalTones(next.botanicalTones); this.studio.setVesselAppearance(next); this.studio.setPhotoStage(next.backdropId, next.perchId); this.studio.setStemFibers(next.stemFibers); }
+    else { this.studio.setPhotoLighting(next.photoLighting, next.photoLightDirection); this.studio.setPhotoAdjustments(next.photoAdjustments); this.studio.setBotanicalTones(next.botanicalTones); this.studio.setVesselAppearance(next); this.studio.setPhotoStage(next.backdropId, next.perchId, next.photoWallShadow); this.studio.setStemFibers(next.stemFibers); }
     this.setupVesselUI();
   }
   private setupVesselUI() {
@@ -436,7 +436,7 @@ export class IkebanaApp {
     else this.workingBackdropUI = new WorkingBackdropUI(this.root, this.scene.backdropId,
       () => { this.pauseForGarden(); this.ui.setState({ moreMenuOpen: false }); },
       backdropId => {
-        const saved = this.changeScene({ ...this.scene, backdropId });
+        const saved = this.changeScene(withPhotoWallShadow({ ...this.scene, backdropId }, !!this.scene.photoWallShadow));
         this.workingBackdropUI?.message(saved ? "Backdrop saved for this bowl." : "Could not save. Your previous backdrop is unchanged.");
       });
     if (this.botanicalTonesUI) this.botanicalTonesUI.update(this.scene.botanicalTones, !this.workingSession);

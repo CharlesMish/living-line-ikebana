@@ -6,7 +6,7 @@ An intentional contract change is allowed, but it must be named as an experiment
 
 ## 1. Canonical identity and determinism
 
-- The current graph uses `schemaVersion: 1`. The twelve original v1 generators remain registered, including the frozen `one-branch-v1`. New insertions of fern frond, blossom spray and nodding flower use their `-v2` generators; all other catalog entries remain v1. Loaded graphs retain their exact stored version, structure and copied response. Material choice never changes the global successful-seat ordinal. Historical named workbench profiles pin their original versions as well as their ordered material IDs.
+- The current graph uses `schemaVersion: 1`. The frozen `one-branch-v1` and earlier generators stay registered for saved work. For the version offered on a new insertion, see the [material catalog](../src/core/materialCatalog.ts) on the target branch; a registered version need not be the tray default. Loaded graphs retain their exact stored version, structure and copied response. Material choice never changes the global successful-seat ordinal. Historical named workbench profiles pin their original versions as well as their ordered material IDs.
 - Successful seat ordinal `N`, starting at 1, reserves `plant-N` with seed `(7301 + N * 977) >>> 0`. Thus `plant-1` is seed `8278` and `plant-2` is seed `9255`.
 - A cancelled or invalid insertion does not advance `N`.
 - The pending ghost is the complete reserved graph, including branch continuations, petioles, pedicels, leaves, buds, and blooms. A valid release commits that graph at the exact valid previewed translation. It does not regenerate it.

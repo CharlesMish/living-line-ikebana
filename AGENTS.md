@@ -1,36 +1,28 @@
-# Agent instructions
+# Working on Living Line
 
-Living Line is an interaction experiment about persistent botanical material. It is not a generic flower decorator, transform-gizmo demo, or content race.
+Living Line is about handling a particular cutting: aim it, bend it, prune it, and return to the same material later. Start with this page and the tests nearest your change. Read the relevant section below before editing behavior. There is no cover-to-cover prerequisite.
 
-## Read before changing behavior
+## Rules that travel with every change
 
-1. [`docs/BEHAVIORAL_CONTRACT.md`](docs/BEHAVIORAL_CONTRACT.md)
-2. [`ARCHITECTURE.md`](ARCHITECTURE.md)
-3. The tests nearest the proposed change
-4. [`tests/browser/PHONE_WEB_TEST_CARD.md`](tests/browser/PHONE_WEB_TEST_CARD.md) for touch, camera, cancellation, or presentation work
+- The botanical graph owns plant identity, shape and attachment. Keep `src/core/` free of Three.js, browser, DOM, camera and pointer types. Meshes, pick targets, highlights and camera presentation can be discarded and rebuilt.
+- Reserve the full graph before placement. A valid seat uses that graph at its previewed location; cancelled or invalid placement spends no ordinal. Keep generator output deterministic, preserve the frozen `one-branch-v1` fixture and retain old generators for saved work. Version new stock explicitly. See the [material catalog](src/core/materialCatalog.ts) for what this checkout actually offers.
+- Each gesture has one owner. Recompute previews from the immutable acquisition snapshot. Only an ordinary release by that owner commits. Interruption rolls back and never saves a preview. Arrange edits plants; Step Back handles the camera. A missed or interrupted plant drag never turns into a camera drag.
+- Aim and Bend preserve stock length, root attachment and unrelated material. Prune removes exactly what the preview identified; keep inactive records as history. Do not reroll the rest of a plant to make an edit look right.
+- Operate on committed state for saves. Undo/Remove, replacing a bowl, and making a working copy are explicit commands with their own save rules. Viewing a kept work must not edit the original. Unknown or unreadable saved material must not be silently dropped or overwritten.
+- Keep a change to one concern. Say whether it preserves a law or intentionally revises one. For a revision, update the relevant contract section and tests, plus generator, schema or migration if affected. A future game loop should consume committed state or events. Do not put new gesture or material rules in rendering code.
 
-The behavioral contract, golden fixture, and automated tests outrank renderer convenience. Phone observations outrank desktop intuition for touch feel, but cannot waive graph invariants.
+## Read for the work in hand
 
-## Non-negotiable rules
+| If you are changing… | Open this part first | Check nearby evidence |
+| --- | --- | --- |
+| A generator, node, stalk or mesh | [Identity and determinism](docs/BEHAVIORAL_CONTRACT.md#1-canonical-identity-and-determinism), [graph invariants](docs/BEHAVIORAL_CONTRACT.md#2-graph-and-material-invariants), then the section named for the material, if present | [Core tests](tests/core) and [presentation tests](tests/presentation); compare the same seed and view for a visual change. |
+| Aim, Bend, Prune, placement, hit targets or camera ownership | [Craft operations](docs/BEHAVIORAL_CONTRACT.md#3-craft-operations), [transaction ownership](docs/BEHAVIORAL_CONTRACT.md#4-transaction-and-gesture-ownership), [target arbitration](docs/BEHAVIORAL_CONTRACT.md#5-deterministic-target-arbitration) | [Input tests](tests/input); for touch changes use the [ten-minute craft path](tests/browser/PHONE_WEB_TEST_CARD.md#ten-minute-craft-path) and the relevant [interruption cases](tests/browser/PHONE_WEB_TEST_CARD.md#transaction-interruption-matrix). |
+| Imports, autosave, Undo, Garden or Visit | [Persistence and recovery](docs/BEHAVIORAL_CONTRACT.md#6-persistence-and-recovery), then the feature heading (e.g. [Garden and explicit bowl commands](docs/BEHAVIORAL_CONTRACT.md#garden-and-explicit-bowl-commands)) | [App tests](tests/app); check an existing saved bowl and a failed/cancelled operation, not just a fresh save. |
+| Lighting, photographs, backdrop, UI or vessel | Search the [contract](docs/BEHAVIORAL_CONTRACT.md) for the exact feature heading; use the [dependency map](ARCHITECTURE.md#dependency-direction) when ownership crosses layers | Relevant app/presentation tests; check the rendered result for a visual change. For mobile layout or camera, use the matching heading in the [phone card](tests/browser/PHONE_WEB_TEST_CARD.md#required-web-shell-preflight). |
+| Copy, docs or packaging only | The affected page, build entry or workflow. Check named defaults and commands on the target branch. | Verify the changed links, output or packaging; no physical gesture claim follows from a docs edit. |
 
-- Keep `src/core/` free of Three.js, DOM, camera, browser, and pointer types.
-- Treat meshes, hit proxies, handles, selection decoration, and camera presentation as rebuildable derivatives.
-- Recompute every live edit from its immutable acquisition snapshot. Do not accumulate frame-to-frame deformation.
-- For gesture transactions, only an ordinary owner release commits. Cancellation and interruption roll back, write no preview to storage, and never advance an insertion ordinal. Named Undo/Remove and fresh/copy commands are separate explicit document operations governed by the recovery and Garden contracts; they never commit a live preview.
-- Do not regenerate, rescale, reroll, or relocate unrelated botanical detail during an edit.
-- Ordinary aim and bend preserve stock length. Shortening is an explicit prune.
-- Preserve inactive records as same-material history; do not delete pruned graph records.
-- Preserve `one-branch-v1` and its golden fixture. Add new generators or species additively and version them explicitly.
-- Arrange owns plant editing. Step Back owns camera gestures. An acquired target never hands its drag to the camera.
-- Do not commit `node_modules/`, `dist/`, `.vite/`, coverage output, or machine-specific files.
+The [behavioral contract](docs/BEHAVIORAL_CONTRACT.md) remains authoritative. Its dated studies describe particular builds: a registered generator is not necessarily default tray stock, and a private preview is not necessarily on main. If sources disagree, identify the feature, branch, applicable revision and test before changing behavior. Development reports and screenshots are evidence to consult for a specific question, not onboarding assignments.
 
-## Change discipline
+## Handoff
 
-- Keep each branch and pull request focused on one concern.
-- State whether the change preserves or intentionally revises a behavioral contract.
-- Add or update focused tests for changes to core geometry, transactions, fixture identity, persistence, hit arbitration, or browser interruption.
-- A new species must be additive. A future core loop should consume committed domain state/events instead of rewriting gesture laws.
-- Run `npm ci` and `npm run verify` before handoff. Report automated evidence separately from physical-phone observations.
-
-Suggested branch prefixes: `fix/`, `experiment/`, `feature/species/`, and `feature/core-loop/`.
-
+For code/build changes, install with `npm ci`, use focused tests while working, then run `npm run verify` (typecheck, tests, build, distribution checks). Keep generated outputs, dependencies, coverage and machine-specific files out of git. Preserve the [physical-phone gates](tests/browser/PHONE_WEB_TEST_CARD.md#passfail) for interaction work. Report what you actually checked: unit tests, browser rendering, emulation, and physical touch/Pencil play answer different questions.

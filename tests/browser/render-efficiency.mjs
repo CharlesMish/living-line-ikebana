@@ -21,7 +21,8 @@ const materials = ["flowering-branch", "berry-twig", "fern-frond", "lobed-leaf",
 const graphs = materials.map((id, i) => getMaterialDefinition(id).generator.generate(
   "probe-" + i, 8278 + i * 977, { x: (i - 2) * .43, y: .55, z: (i % 2) * .3 }));
 const canvas = document.querySelector("canvas");
-const studio = new ThreeStudio(canvas, { maxPixelRatio: 1 });
+const studioOptions = { maxPixelRatio: 1, ...__SURFACE_OPTIONS__ };
+const studio = new ThreeStudio(canvas, studioOptions);
 studio.setGraphs(graphs);
 const selection = { plantId: graphs[0].id, branchId: graphs[0].rootBranchId };
 studio.setSelection(selection);
@@ -100,7 +101,7 @@ window.runRenderEfficiency = async expectOptimized => {
     const referenceCanvas = document.createElement("canvas");
     referenceCanvas.style.cssText = "position:absolute;inset:0;width:1100px;height:850px;opacity:0;pointer-events:none";
     document.body.append(referenceCanvas);
-    const reference = new ThreeStudio(referenceCanvas, { maxPixelRatio: 1, botanicalTones: tones });
+    const reference = new ThreeStudio(referenceCanvas, { ...studioOptions, botanicalTones: tones });
     try {
       reference.setGraphs(currentGraphs); reference.setSelection(selection);
       reference.setShapeAffordances({ visible: true, bendVariant: "bead", transactionActive: false });
@@ -136,7 +137,7 @@ window.runRenderEfficiency = async expectOptimized => {
   const debugCanvas = document.createElement("canvas");
   debugCanvas.style.cssText = "position:absolute;inset:0;width:1100px;height:850px;opacity:0";
   document.body.append(debugCanvas);
-  const debug = new ThreeStudio(debugCanvas, { maxPixelRatio: 1, debugHitTargets: true });
+  const debug = new ThreeStudio(debugCanvas, { ...studioOptions, debugHitTargets: true });
   try {
     debug.setGraphs(graphs);
     const debugHits = hitMeshes(debug);
@@ -153,13 +154,14 @@ window.runRenderEfficiency = async expectOptimized => {
 };
 `;
 
-async function runHarness({ browser, baseURL, output, sourceRoot, name, expectOptimized }) {
+async function runHarness({ browser, baseURL, output, sourceRoot, name, expectOptimized, surfaceDraw }) {
   const bundle = await build({ stdin: { contents: harness, loader: "js", resolveDir: sourceRoot }, bundle: true,
+    define: { __SURFACE_OPTIONS__: JSON.stringify(surfaceDraw ? { surfaceDraw } : {}) },
     write: false, format: "iife", platform: "browser", target: "es2022", logLevel: "silent" });
   const context = await browser.newContext({ viewport: { width: 1100, height: 850 }, deviceScaleFactor: 1, reducedMotion: "reduce" });
   const page = await context.newPage(), errors = [];
   page.on("pageerror", error => errors.push(String(error)));
-  const result = { name, status: "RUNNING", input: "Isolated production renderer with explicit test fixture and core-edit API calls; not player input", errors };
+  const result = { name, surfaceDraw: surfaceDraw ?? "source default", status: "RUNNING", input: "Isolated production renderer with explicit test fixture and core-edit API calls; not player input", errors };
   try {
     const url = new URL("__render-efficiency-harness", baseURL).href;
     await page.route(url, route => route.fulfill({ contentType: "text/html", body: '<!doctype html><style>html,body{margin:0}canvas{display:block;width:1100px;height:850px}</style><canvas></canvas>' }));
@@ -180,9 +182,15 @@ export async function checkRenderingEfficiency({ browser, baseURL, output, sourc
     result.candidate = await runHarness({ browser, baseURL, output, sourceRoot, name: "render-efficiency-candidate", expectOptimized: true });
     if (process.env.IKEBANA_RENDER_BASELINE_DIR) {
       result.baseline = await runHarness({ browser, baseURL, output, sourceRoot: path.resolve(process.env.IKEBANA_RENDER_BASELINE_DIR), name: "render-efficiency-baseline", expectOptimized: false });
-      assert.deepEqual(result.baseline.measurement.fixture, result.candidate.measurement.fixture);
-      assert.equal(result.baseline.measurement.pixelSHA256, result.candidate.measurement.pixelSHA256, "Old/new source render the same fixture pixels");
-      assert.deepEqual(result.baseline.measurement.picks, result.candidate.measurement.picks, "Old/new source collect identical candidates");
+      // The historical renderer predates the natural surface treatment. Keep testing
+      // production defaults above; compare across revisions only with the same art.
+      result.candidateBaselineSurface = await runHarness({ browser, baseURL, output, sourceRoot,
+        name: "render-efficiency-candidate-baseline-surface", expectOptimized: true, surfaceDraw: "baseline" });
+      const before = result.baseline.measurement, after = result.candidateBaselineSurface.measurement;
+      assert.deepEqual(before.fixture, result.candidate.measurement.fixture);
+      assert.deepEqual(before.fixture, after.fixture);
+      assert.equal(before.pixelSHA256, after.pixelSHA256, "Old/new source render the same baseline-surface fixture pixels");
+      assert.deepEqual(before.picks, after.picks, "Old/new source collect identical baseline-surface candidates");
     }
     result.status = "PASS"; return result;
   } catch (error) { result.status = "FAIL"; result.failure = error.stack ?? String(error); throw error;

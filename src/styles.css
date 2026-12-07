@@ -810,6 +810,13 @@ button:focus-visible {
   transition: transform 220ms ease;
 }
 
+/* The selected cutting's sketch sits in a small recessed well, like a specimen tray. Dock card only. */
+.material-card > .cutting-silhouette {
+  border-radius: 0.6rem;
+  background: rgba(83, 99, 76, 0.075);
+  box-shadow: inset 0 1px 2px rgba(37, 46, 32, 0.1);
+}
+
 .material-card:hover .cutting-silhouette,
 .material-card:focus-visible .cutting-silhouette {
   transform: translateY(-0.1rem) rotate(-0.7deg);

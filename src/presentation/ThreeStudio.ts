@@ -5,7 +5,7 @@ import { createAuthoredFlowerCorollaGeometry, createAuthoredFlowerCalyxGeometry,
 import { createSeedDiscGeometry, createSeedDiscRimGeometry } from "./seedDiscGeometry.ts";
 import { createParasolFurlGeometry } from "./parasolLeafGeometry.ts";
 import { createVioletFloretGeometry, createIndigoFloretGeometry } from "./violetBloomGeometry.ts";
-import { applyPhotoLighting, disposePhotoLighting, validatePhotoLighting, type PhotoLightRig, type PhotoLightingId } from "./photoLighting.ts";
+import { applyPhotoLighting, disposePhotoLighting, validatePhotoLighting, validatePhotoLightDirection, type PhotoLightRig, type PhotoLightingId, type PhotoLightDirection } from "./photoLighting.ts";
 import { isBroadBlade, updateBroadBladeGeometry, broadBladeSurfaceDistance } from "./broadBladeGeometry.ts";
 import { createOpenCupCorollaGeometry, createOpenCupCalyxGeometry, createOpenCupFilamentGeometry } from "./openCupGeometry.ts";
 import { PhotoGrade } from "./photoGrade.ts";
@@ -13,9 +13,11 @@ import { neutralPhotoAdjustments, type PhotoAdjustments } from "./photoAdjustmen
 import { createBellToneUpdater } from "./botanicalToneMaterials.ts";
 import { resolveBotanicalAppearance, validateBotanicalTones, type BotanicalAppearance, type BotanicalTones } from "./botanicalTones.ts";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { createPhotoPerch, PHOTO_COLORS, type PhotoBackdrop, type PhotoPerch } from "./photoStage.ts";
+import { createPhotoPerch, MAX_PHOTO_EDGE, PHOTO_COLORS, type PhotoBackdrop, type PhotoPerch } from "./photoStage.ts";
+import { createPhotoShadowWall, shadowWallPlaneZ, supportsWallShadow } from "./photoShadowWall.ts";
 import { disposePhotoPerch } from "./perchSurfaces.ts";
-import { createAtmosphericBackdrop, fitAtmosphericBackdrop, isAtmosphericBackdrop, type AtmosphericBackdrop } from "./atmosphericBackdrops.ts";
+import { fitAtmosphericBackdrop } from "./atmosphericBackdrops.ts";
+import { createPaintedBackdrop, isPaintedBackdrop, type PaintedBackdrop } from "./materialBackdrops.ts";
 import { attachStemSurface, installStemSurface } from "./stemSurface.ts";
 import { pointDistances, stemShapes, tubeSkin } from "./stemShape.ts";
 import { ACCEPTED_SURFACE_DRAW, naturalizeLeaf, naturalizeSeedDisc, tintBloom, type SurfaceDraw } from "./organNaturalism.ts";
@@ -171,6 +173,7 @@ export interface ThreeStudioOptions {
   /** Photo appearance only; absent leaves the accepted renderer untouched. */
   photoAdjustments?: PhotoAdjustments;
   photoLighting?: PhotoLightingId;
+  photoLightDirection?: PhotoLightDirection;
   vesselProfile?: VesselProfile;
   vesselAppearance?: VesselAppearanceChoice;
   botanicalTones?: BotanicalTones;
@@ -419,7 +422,10 @@ export class ThreeStudio {
   private readonly options: Required<Pick<ThreeStudioOptions, "maxPixelRatio" | "debugHitTargets">>
     & Pick<ThreeStudioOptions, "onViewChange" | "pinnateDraw" | "fanLeafDraw" | "surfaceDraw" | "stageLens" | "onCanvasResize" | "photography" | "vesselProfile" | "vesselAppearance" | "placeCue">;
   private photoPerch: THREE.Group | null = null;
-  private atmosphericBackdrop: { id: AtmosphericBackdrop; texture: THREE.DataTexture } | null = null;
+  private shadowWall: ReturnType<typeof createPhotoShadowWall> | null = null;
+  private wallSupportRear = 0;
+  private wallBoundsDirty = false;
+  private paintedBackdrop: { id: PaintedBackdrop; texture: THREE.DataTexture } | null = null;
   private photoGrade?: PhotoGrade;
   private photoLightRig?: PhotoLightRig;
   private stemFibers = false;
@@ -493,7 +499,7 @@ export class ThreeStudio {
 
     if (!canvas) return;
     this.setPhotoAdjustments(options.photoAdjustments);
-    this.setPhotoLighting(options.photoLighting);
+    this.setPhotoLighting(options.photoLighting, options.photoLightDirection);
     this.setCanonicalView("front", false);
     this.resize();
     if (typeof ResizeObserver !== "undefined") {
@@ -1514,6 +1520,7 @@ export class ThreeStudio {
   }
 
   upsertGraph(graph: PlantGraph, hints: GraphUpdateHints = {}) {
+    if (this.shadowWall) this.wallBoundsDirty = true;
     let visual = this.plants.get(graph.id);
     if (!visual) {
       visual = this.createPlantVisual(graph, false);
@@ -1646,6 +1653,7 @@ export class ThreeStudio {
 
   /** Comparison passes 1 so neither arrangement is fit or rescaled to its pane. */
   setBotanicalWorldScale(scale: number) {
+    if (this.shadowWall) this.wallBoundsDirty = true;
     if (!Number.isFinite(scale) || scale <= 0) return;
     this.botanicalRoot.scale.setScalar(scale);
     this.requestRender();
@@ -1656,6 +1664,7 @@ export class ThreeStudio {
   }
 
   removeGraph(plantId: string) {
+    if (this.shadowWall) this.wallBoundsDirty = true;
     const visual = this.plants.get(plantId);
     if (!visual) return;
     this.botanicalRoot.remove(visual.group);
@@ -2352,34 +2361,50 @@ export class ThreeStudio {
   }
 
   /** Session-only scene dressing. The vessel and all plants keep world coordinates. */
-  setPhotoStage(backdrop: PhotoBackdrop, perch: PhotoPerch) {
+  setPhotoStage(backdrop: PhotoBackdrop, perch: PhotoPerch, nearWall = false) {
+    this.clearPhotoShadowWall();
     const floor = this.scene.getObjectByName("studio-floor") as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
     if (this.photoPerch) { this.scene.remove(this.photoPerch); disposePhotoPerch(this.photoPerch); }
     const created = createPhotoPerch(backdrop === "transparent" ? "ground" : perch, this.getVesselPresentation().vessels); this.photoPerch = created.group;
     this.scene.add(created.group); created.group.visible = backdrop !== "transparent";
     floor.visible = backdrop !== "transparent"; floor.position.y = created.floorY;
-    if (this.atmosphericBackdrop && this.atmosphericBackdrop.id !== backdrop) {
-      this.atmosphericBackdrop.texture.dispose(); this.atmosphericBackdrop = null;
+    if (this.paintedBackdrop && this.paintedBackdrop.id !== backdrop) {
+      this.paintedBackdrop.texture.dispose(); this.paintedBackdrop = null;
     }
-    if (isAtmosphericBackdrop(backdrop) && !this.atmosphericBackdrop) {
-      this.atmosphericBackdrop = { id: backdrop, texture: createAtmosphericBackdrop(backdrop) };
+    if (isPaintedBackdrop(backdrop) && !this.paintedBackdrop) {
+      this.paintedBackdrop = { id: backdrop, texture: createPaintedBackdrop(backdrop) };
     }
     if (backdrop === "transparent") {
       this.scene.background = null; this.scene.fog = null; this.renderer?.setClearColor(0x000000, 0);
     } else {
       const colors = PHOTO_COLORS[backdrop];
-      this.scene.background = this.atmosphericBackdrop?.texture ?? new THREE.Color(colors.wall);
+      this.scene.background = this.paintedBackdrop?.texture ?? new THREE.Color(colors.wall);
       this.scene.fog = new THREE.Fog(colors.wall, 13, 27);
+      if (nearWall && supportsWallShadow(backdrop)) {
+        this.shadowWall = createPhotoShadowWall(colors.wall, this.paintedBackdrop?.texture);
+        const rear = this.getVesselPresentation().vessels.map(support => support.footprintXZ.minZ);
+        const perchBounds = new THREE.Box3().setFromObject(created.group);
+        this.wallSupportRear = Math.min(...rear, perchBounds.min.z);
+        this.shadowWall.position.y = created.floorY;
+        this.wallBoundsDirty = true; this.scene.add(this.shadowWall);
+      }
       floor.material.color.setHex(colors.floor); this.renderer?.setClearColor(colors.wall, 1);
     }
     this.requestRender();
   }
 
+  private clearPhotoShadowWall() {
+    if (!this.shadowWall) return;
+    this.shadowWall.removeFromParent();
+    this.shadowWall.geometry.dispose(); this.shadowWall.material.dispose();
+    this.shadowWall = null; this.wallBoundsDirty = false;
+  }
+
   /** Saved photographic appearance. Reuses the existing owned light rig; graph,
    * stage/background alpha, tone mapping and camera are unaffected. */
-  setPhotoLighting(value?: PhotoLightingId) {
-    const preset = validatePhotoLighting(value);
-    if (this.photoLightRig) applyPhotoLighting(this.photoLightRig, preset);
+  setPhotoLighting(value?: PhotoLightingId, placement?: PhotoLightDirection) {
+    const preset = validatePhotoLighting(value), direction = validatePhotoLightDirection(placement);
+    if (this.photoLightRig) applyPhotoLighting(this.photoLightRig, preset, direction);
     this.requestRender();
   }
 
@@ -2401,20 +2426,28 @@ export class ThreeStudio {
    * restoring the preview renderer/projection, including on export failure. */
   capturePhotoFrame(width: number, height: number): HTMLCanvasElement {
     if (!this.canvas || !this.renderer || !this.options.photography || !Number.isInteger(width) || !Number.isInteger(height)
-      || width < 1 || height < 1 || width > 2048 || height > 2048) throw new Error("Invalid photo size.");
-    if (this.renderer.getContext().isContextLost()) throw new Error("Graphics are unavailable. Close Photograph and reopen it.");
+      || width < 1 || height < 1 || width > MAX_PHOTO_EDGE || height > MAX_PHOTO_EDGE) throw new Error("Invalid photo size.");
+    const gl = this.renderer.getContext();
+    if (gl.isContextLost()) throw new Error("Graphics are unavailable. Close Photograph and reopen it.");
+    const viewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array;
+    const edge = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    if (Math.max(width, height) > edge || width > viewport[0] || height > viewport[1]) throw new Error("This image exceeds the graphics limit of this device.");
     const size = this.renderer.getSize(new THREE.Vector2());
     const ratio = this.renderer.getPixelRatio(); const aspect = this.camera.aspect;
     const projection = this.camera.projectionMatrix.clone();
     const inverse = this.camera.projectionMatrixInverse.clone();
     try {
-      this.renderer.setPixelRatio(1); this.renderer.setSize(width, height, false);
+      // Change DPR and dimensions together. Restoring 2×/3× DPR while the
+      // print dimensions were still active could allocate an enormous buffer.
+      this.renderer.setDrawingBufferSize(width, height, 1);
+      if (gl.drawingBufferWidth !== width || gl.drawingBufferHeight !== height) throw new Error("This device could not allocate the requested image.");
       this.camera.aspect = width / height; this.camera.updateProjectionMatrix(); this.renderNow();
+      if (gl.isContextLost()) throw new Error("Graphics are unavailable. Close Photograph and reopen it.");
       const output = document.createElement("canvas"); output.width = width; output.height = height;
       const context = output.getContext("2d"); if (!context) throw new Error("This browser cannot prepare a photo.");
       context.drawImage(this.canvas, 0, 0); return output;
     } finally {
-      this.renderer.setPixelRatio(ratio); this.renderer.setSize(size.x, size.y, false);
+      this.renderer.setDrawingBufferSize(size.x, size.y, ratio);
       this.camera.aspect = aspect; this.camera.projectionMatrix.copy(projection); this.camera.projectionMatrixInverse.copy(inverse);
       this.renderNow();
     }
@@ -2484,7 +2517,11 @@ export class ThreeStudio {
       this.scene.fog.far = fog.far;
     }
     this.stemOverlaps?.update(this.camera, this.canvas!.getBoundingClientRect().height);
-    if (this.atmosphericBackdrop) fitAtmosphericBackdrop(this.atmosphericBackdrop.texture, this.camera.aspect);
+    if (this.shadowWall && this.wallBoundsDirty) {
+      this.shadowWall.position.z = shadowWallPlaneZ(this.wallSupportRear, this.botanicalRoot);
+      this.wallBoundsDirty = false;
+    }
+    if (this.paintedBackdrop) fitAtmosphericBackdrop(this.paintedBackdrop.texture, this.camera.aspect);
     this.renderer.render(this.scene, this.camera);
     this.photoGrade?.apply(this.renderer);
   }
@@ -2579,9 +2616,10 @@ export class ThreeStudio {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     this.photoGrade?.dispose();
+    this.clearPhotoShadowWall();
     if (this.photoLightRig) disposePhotoLighting(this.photoLightRig);
-    if (this.atmosphericBackdrop) {
-      this.atmosphericBackdrop.texture.dispose(); this.atmosphericBackdrop = null; this.scene.background = null;
+    if (this.paintedBackdrop) {
+      this.paintedBackdrop.texture.dispose(); this.paintedBackdrop = null; this.scene.background = null;
     }
     this.vesselGrain?.dispose();
     for (const textures of this.vesselFinishTextures?.values() ?? []) textures.dispose();

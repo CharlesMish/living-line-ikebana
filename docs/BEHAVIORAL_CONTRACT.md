@@ -540,7 +540,15 @@ The studio-craft presentation expansion adds stable Chalk/Iron color IDs, Satin/
 
 The same presentation pass adds a stable `plinth` perch ID and refines the existing stone and bench draws. Perches retain the exact vessel contact height and never move plants or planting targets. Previously kept stone/bench scenes receive the refined draw; their already-saved cover pixels are not rewritten. Each perch owns and disposes its procedural resources. Transparent photos omit the floor and all perches.
 
+Clothbound books (`books`) is an additional saved perch. Its level top cover spans the footprints of all selected vessels, including both vessels of a pair. The books meet one another and the floor below the original ceramic contact height; choosing this perch never moves the camera, ceramic, planting beds or cuttings. Existing perch IDs and the default Ground are unchanged. Older readers that do not know the new ID refuse the scene rather than substituting a different perch.
+
 Photograph now separates **Prepare PNG** from explicit Download, supported file Share, and Open image. Preparation retains a visible PNG and does not claim that a device saved it. A scene/framing change, close/reopen, or graphics loss invalidates pending encoding; an earlier prepared image remains available while the dialog stays open and is labelled when its frame is older. Share starts directly from its explicit button, and cancellation never initiates a download. Composition guides are UI only and never enter PNGs, Garden covers or saved scenes. Keep remains an explicit Garden write; preparation and delivery do not save the working bowl. Studio lighting remains the original default; optional photographic light presets are stored as presentation metadata.
+
+The PNG defaults to a 1600-pixel long edge. Save also offers an explicit
+3200-pixel export of the same frame and finish; it does not change the preview
+camera, arrangement, or Garden cover. A device unable to allocate the chosen
+size must report failure, retain the previous prepared image, and offer the
+standard size rather than silently upscaling or substituting a smaller file.
 
 Photograph remembers one setup for the current working bowl while the page stays open. Closing, Escape, and Return to arranging retain only the photo backdrop, perch, lighting, all six frame choices, base camera, finish, grid and title. Reopening first cancels any live edit, then rebuilds from the latest committed plants, vessel and botanical tones; it never reinstates older plant geometry. The working-bowl identity survives ordinary edits, Undo and temporary Garden inspection. Only successful fresh-bowl/working-copy replacement advances it; a failed replacement leaves the draft intact. Read-only Garden photographs neither load nor replace this working draft. Reset photo setup explicitly resets to the current bowl's saved setting and view. Page reload discards the draft. None of these actions writes the working bowl or keeps a Garden entry automatically. Graphics loss retains the setup but requires a new renderer on reopen; prepared PNGs and pending encodes remain scoped to their original modal session.
 
@@ -658,6 +666,10 @@ schema, gesture, acquisition proxy or persistence law changes. See the
 
 `hills` (Mist hills) and `garden` (Garden shade) are additive, static painted photo backdrops. Their centre crop preserves aspect instead of stretching, and the same rendering path is used in preview, PNG, Garden covers and restored scenes. They add no world geometry, move no botanical material and alter no lighting. The existing floor/perch receives real scene shadows; the backdrop itself is unlit. Each renderer owns its procedural texture and releases it on replacement or close. Transparent omits it. All older backdrop IDs and default paper appearance remain unchanged; older readers reject unknown new IDs. See the [backdrop report](development/reports/photo-workflow/backdrops.md) for automated evidence and unrun GPU/phone checks.
 
+### Quiet material walls — November study
+
+Sage, Clay and Dusk retain their saved IDs and base colours. Their wall surfaces now depict brushed limewash, floated plaster and woven linen respectively in Arrange, Photograph and restored scenes. They share the same aspect-correct, unlit backdrop path as the two scenic choices. Swatches sample those very surfaces. Warm paper, Mist and Ink remain seamless flat grounds; Transparent, Garden covers already kept, underlying lights and shadows are unchanged. No extra control, world geometry, stored option or migration is required.
+
 ### Photograph camera and lighting — October 13 owner revision
 
 Photograph framing is evaluated from its chosen reference view on every change,
@@ -681,6 +693,26 @@ scene. It changes no plant, vessel, frame, background alpha or working gesture l
 Optional `photoLighting` is sceneVersion2 metadata: older strict readers refuse an
 unrecognized scene field rather than silently lose the choice. See the
 [camera and light report](development/reports/photo-workflow/camera-light.md).
+
+Photograph’s **Light from** choice leaves the three original presets exact unless
+a placement is selected. Left, Right and Behind use a lower key relative to the
+bowl's Front view; framing or orbiting never swings the lights. Colour, fill
+and the single shadow map are still the preset's. A non-default placement is
+optional sceneVersion2 `photoLightDirection` metadata. The photo draft, PNG,
+kept view, comparison and working copy agree, with no changes to the botanical
+graph or camera. Visit's shared room lighting is unchanged.
+
+### Near wall in Photograph
+
+**Near wall · cast shadows** moves the current studio surface just behind the
+bowl, perch and visible cuttings, facing Front. Its colour/paint remains the
+chosen backdrop. Only the existing key makes the shadow. **Low front** is an
+independent Light from position that lets the cast reach the wall; side and rear
+light can leave it blank. The wall never casts its own shadow. Painted scenery and
+Transparent disable and clear the option. Off is the historical draw. A kept near
+wall stores optional v2 `photoWallShadow: true`; old readers refuse it and
+existing documents are unchanged. Preview, PNG and kept-scene viewing use the
+same stage; Visit retains its own room. No cutting, seat or control point moves.
 
 ### Deliberate Photograph close-ups — October 14 owner revision
 

@@ -121,3 +121,27 @@ test("production render fits the actual camera aspect before drawing its owned m
   ]);
   studio.dispose();
 });
+
+test("material walls stay near their authored colour and release their map on flat or transparent settings", () => {
+  const { studio, scene, floor } = fixture();
+  for (const wall of ["sage", "clay", "dusk"] as const) {
+    studio.setPhotoStage(wall, "bench");
+    const map = scene.background as THREE.DataTexture; assert.ok(map instanceof THREE.DataTexture);
+    const values = map.image.data as Uint8Array, base = PHOTO_COLORS[wall].wall;
+    const rgb = [base >>> 16, (base >>> 8) & 255, base & 255];
+    let low = 255, high = 0;
+    for (let i = 0; i < values.length; i += 4) {
+      for (let c = 0; c < 3; c++) assert.ok(Math.abs(values[i + c]! - rgb[c]!) <= 25, "wall must remain a quiet background");
+      assert.equal(values[i+3], 255); low = Math.min(low, values[i+1]!); high = Math.max(high, values[i+1]!);
+    }
+    assert.ok(high - low >= 14, "large-scale tonal movement remains visible");
+    assert.deepEqual([...values.subarray(0, 3)], rgb, "fade at fogged floor transition");
+    let disposed = 0; map.addEventListener("dispose", () => disposed++);
+    studio.setPhotoStage(wall, "stone"); assert.equal(scene.background, map);
+    studio.setPhotoStage("ink", "ground"); assert.equal(disposed, 1);
+    assert.ok(scene.background instanceof THREE.Color); assert.equal(scene.background.getHex(), PHOTO_COLORS.ink.wall);
+    assert.equal(floor.material.color.getHex(), PHOTO_COLORS.ink.floor);
+  }
+  studio.setPhotoStage("sage", "stone"); studio.setPhotoStage("transparent", "bench");
+  assert.equal(scene.background, null); assert.equal(floor.visible, false); studio.dispose();
+});

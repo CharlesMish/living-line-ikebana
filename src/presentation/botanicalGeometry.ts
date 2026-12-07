@@ -612,10 +612,14 @@ export function createPetalGeometry(seed = 0): THREE.BufferGeometry {
   // Mapping across to -Y and length to +X preserves that winding.
   return bladeSurface("living-line/cupped-petal", (t, across) => {
     const envelope = Math.sin(Math.PI * t);
-    const width = 0.17 * Math.pow(Math.max(0, envelope), 0.66)
-      * (0.67 + 0.37 * t) * (1 + across * (variation(seed, 4) - 0.5) * 0.10);
     const x = 0.025 + t * (0.527 + (variation(seed, 5) - 0.5) * 0.018);
-    const y = -across * width + (variation(seed, 6) - 0.5) * 0.026 * envelope;
+    const drift = (variation(seed, 6) - 0.5) * 0.022 * envelope;
+    const width = Math.min(0.17 * Math.pow(Math.max(0, envelope), 0.66)
+      * (0.67 + 0.37 * t) * (1 + across * (variation(seed, 4) - 0.5) * 0.10),
+      x * 0.473 - Math.abs(drift));
+    // Seven petals share this flower. Keep the W-shaped rim and outer reach,
+    // but keep each throat inside its own sector when viewed from behind.
+    const y = -across * width + drift;
     const z = 0.004 + 0.096 * t * t + 0.043 * across * across * envelope
       + 0.005 * Math.sin(t * Math.PI * 4 + variation(seed, 7) * TAU)
         * Math.pow(Math.abs(across), 3) * envelope
@@ -816,14 +820,20 @@ export function createBellGeometry(seed = 0, palette?: { petal: number; collar: 
  * tufted, and bell surfaces are untouched.
  */
 export function createBerryGeometry(seed = 0, radius = 0.078): THREE.BufferGeometry {
-  const geometry = new THREE.SphereGeometry(radius, 12, 8);
+  const geometry = new THREE.SphereGeometry(radius, 18, 12);
   geometry.name = "living-line/berry";
   const positions = geometry.getAttribute("position");
   const squash = 0.9 + variation(seed, 8) * 0.08;
+  const normals = geometry.getAttribute("normal");
+  const normal = new THREE.Vector3();
   const colors = new Float32Array(positions.count * 3);
   for (let index = 0; index < positions.count; index += 1) {
     const y = positions.getY(index) * squash;
     positions.setY(index, y);
+    // Analytic ellipsoid normals keep the duplicate UV seam and both pole
+    // rings smooth. Face averaging left a meridian visible at photo scale.
+    normal.set(positions.getX(index), y / (squash * squash), positions.getZ(index)).normalize();
+    normals.setXYZ(index, normal.x, normal.y, normal.z);
     const pole = (y / (radius * squash)) * 0.5 + 0.5;
     const cheek = 0.62 + 0.38 * Math.pow(Math.max(0, Math.min(1, pole)), 0.8);
     colors[index * 3] = Math.min(1, cheek * 1.06);
@@ -831,7 +841,6 @@ export function createBerryGeometry(seed = 0, radius = 0.078): THREE.BufferGeome
     colors[index * 3 + 2] = cheek * 0.6;
   }
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  geometry.computeVertexNormals();
   geometry.computeBoundingSphere();
   return geometry;
 }

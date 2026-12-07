@@ -4,6 +4,7 @@ import { createLanternBellGeometry } from "./lanternGeometry.ts";
 import { createAuthoredFlowerCorollaGeometry, createAuthoredFlowerCalyxGeometry, createAuthoredFlowerFilamentGeometry } from "./authoredFlowerGeometry.ts";
 import { createSeedDiscGeometry, createSeedDiscRimGeometry } from "./seedDiscGeometry.ts";
 import { createParasolFurlGeometry } from "./parasolLeafGeometry.ts";
+import { blossomStamens, createBlossomFilaments, createClaspingCalyx } from "./blossomDetails.ts";
 import { createVioletFloretGeometry, createIndigoFloretGeometry } from "./violetBloomGeometry.ts";
 import { applyPhotoLighting, disposePhotoLighting, validatePhotoLighting, type PhotoLightRig, type PhotoLightingId } from "./photoLighting.ts";
 import { isBroadBlade, updateBroadBladeGeometry, broadBladeSurfaceDistance } from "./broadBladeGeometry.ts";
@@ -41,6 +42,7 @@ import { sampleMaterialFrame } from "../core/frames.ts";
 import type { Vec3 } from "../core/math.ts";
 import type { Branch, CutPlan, Organ, PlantGraph } from "../core/types.ts";
 import { bloomSurfaceProfile, botanicalSeed, createBellGeometry, createBerryGeometry, createBloomPetalGeometry, createCalyxGeometry, createLeafGeometry, createLeafVeinGeometry, tuftInstancePose, type FanLeafDraw, type LeafDrawOptions, type PinnateDraw } from "./botanicalGeometry.ts";
+import { cupPalmateLobes, seatedPalmateVeins } from "./palmateLobeRelief.ts";
 import { createLobedLeafReverseVeinGeometry } from "./lobedLeafGeometry.ts";
 import { installLobedLeafReverse, lobedLeafReverseVeinColor } from "./lobedLeafSurface.ts";
 import {
@@ -1012,13 +1014,20 @@ export class ThreeStudio {
         bodyMaterial(appearance.leaf.color, appearance.leaf.roughness, true, next => next.leaf.color),
       );
       leaf.castShadow = !pending;
-      const vein = new THREE.Mesh(createLeafVeinGeometry(seed, appearance.leaf.form, draw), bodyMaterial(appearance.leaf.veinColor, 0.8, true, next => next.leaf.veinColor));
-      // Before the reverse veins and any exact hit copy, so both follow the bent lamina.
-      // Sphere-acquired leaves keep every curl inside their proxy; exact-surface
-      // leaves acquire whatever is drawn.
-      if (this.naturalSurfaces()) naturalizeLeaf([leaf.geometry, vein.geometry], seed, appearance.leaf.form,
+      // Violet carries the same divided blade at a smaller scale; Starry's
+      // foliage keeps its existing surface. The petioles do not move.
+      const natural = this.naturalSurfaces();
+      const relief = natural && graph.generatorVersion === "lobed-leaf-v1" ? 1
+        : natural && graph.generatorVersion === "violet-sprig-v1" ? .55 : 0;
+      const sourceVeins = relief ? undefined : createLeafVeinGeometry(seed, appearance.leaf.form, draw);
+      // Sphere-acquired leaves keep every curl inside their proxy; exact
+      // leaves are copied for picking only after the last surface edit.
+      if (natural) naturalizeLeaf(sourceVeins ? [leaf.geometry, sourceVeins] : [leaf.geometry], seed, appearance.leaf.form,
         appearance.leaf.surfacePicking ? undefined
           : { center: new THREE.Vector3(0, appearance.leaf.hitCenterY, 0), radius: appearance.leaf.hitRadius });
+      if (relief) cupPalmateLobes(leaf.geometry, seed, relief);
+      const fitted = relief ? seatedPalmateVeins(leaf.geometry, seed) : undefined;
+      const vein = new THREE.Mesh(fitted?.front ?? sourceVeins!, bodyMaterial(appearance.leaf.veinColor, 0.8, true, next => next.leaf.veinColor));
       group.add(leaf, vein);
       let reverseVein: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
       if (appearance.leaf.form === "lobed") {
@@ -1027,7 +1036,7 @@ export class ThreeStudio {
         // Opposite culling keeps raised veins on their own face, including while
         // the leaf is translucent for a pending placement or doomed prune.
         vein.material.side = THREE.FrontSide;
-        reverseVein = new THREE.Mesh(createLobedLeafReverseVeinGeometry(seed, leaf.geometry),
+        reverseVein = new THREE.Mesh(fitted?.reverse ?? createLobedLeafReverseVeinGeometry(seed, leaf.geometry),
           bodyMaterial(lobedLeafReverseVeinColor(appearance.leaf.color, appearance.leaf.veinColor), 0.9, true,
             next => lobedLeafReverseVeinColor(next.leaf.color, next.leaf.veinColor)));
         reverseVein.material.side = THREE.BackSide;
@@ -1069,10 +1078,9 @@ export class ThreeStudio {
         const corolla = new THREE.Mesh(violet ? createVioletFloretGeometry(seed) : createIndigoFloretGeometry(seed), petalMaterial);
         corolla.castShadow = !pending;
         group.add(corolla);
-        const calyx = new THREE.Mesh(new THREE.SphereGeometry(violet ? 0.063 : 0.057, 8, 6),
-          bodyMaterial(appearance.branchColors.pedicel, 0.88, false, next => next.branchColors.pedicel));
-        calyx.scale.set(1, violet ? 1 : 1.4, violet ? 0.6 : 1);
-        if (violet) calyx.position.z = -0.013; else calyx.position.y = -0.018;
+        const calyx = new THREE.Mesh(violet ? createClaspingCalyx(seed, "violet") : new THREE.SphereGeometry(.057, 8, 6),
+          bodyMaterial(appearance.branchColors.pedicel, 0.88, violet, next => next.branchColors.pedicel));
+        if (!violet) { calyx.scale.y = 1.4; calyx.position.y = -.018; }
         group.add(calyx);
         if (violet) {
           const eye = new THREE.Mesh(new THREE.SphereGeometry(0.039, 8, 6), bodyMaterial(0xd8bf7f, 0.83));
@@ -1142,7 +1150,8 @@ export class ThreeStudio {
         group.add(new THREE.Mesh(
           bloom.form === "compact-cup" || bloom.form === "spray-cup"
             ? createAuthoredFlowerCalyxGeometry(seed, bloom.form)
-            : bloom.form === "open-cup" ? createOpenCupCalyxGeometry(seed) : createCalyxGeometry(seed, bloom.form),
+            : bloom.form === "open-cup" ? createOpenCupCalyxGeometry(seed)
+            : bloom.form === "cupped" ? createClaspingCalyx(seed, "flowering") : createCalyxGeometry(seed, bloom.form),
           bodyMaterial(0x57734d, 0.82, !authored && bloom.form !== "open-cup"),
         ));
         const center = new THREE.Mesh(
@@ -1155,17 +1164,26 @@ export class ThreeStudio {
         if (bloom.form === "open-cup") {
           group.add(new THREE.Mesh(createOpenCupFilamentGeometry(), bodyMaterial(0xc49b56, 0.82)));
         }
-        if (authored) {
+        const loose = bloom.form === "spray-cup" || bloom.form === "cupped"
+          ? blossomStamens(seed, profile.antherCount, profile.antherRing, profile.antherZ) : undefined;
+        if (loose) {
+          group.add(new THREE.Mesh(createBlossomFilaments(loose), bodyMaterial(0xb79a63, 0.84)));
+        } else if (authored) {
           group.add(new THREE.Mesh(createAuthoredFlowerFilamentGeometry(), bodyMaterial(0xc4aa68, 0.84)));
         }
         // One instanced mesh adds a quiet ring of anthers, owned by this bloom.
         const anthers = new THREE.InstancedMesh(
-          new THREE.SphereGeometry(profile.antherRadius, 6, 4), bodyMaterial(0xe0bd72, 0.8), profile.antherCount,
+          new THREE.SphereGeometry(profile.antherRadius, 6, 4), bodyMaterial(loose ? 0xcaa565 : 0xe0bd72, 0.8), profile.antherCount,
         );
         const antherMatrix = new THREE.Matrix4();
         for (let index = 0; index < profile.antherCount; index += 1) {
           const angle = (index / profile.antherCount) * Math.PI * 2;
-          antherMatrix.makeTranslation(
+          if (loose) {
+            const stamen = loose[index];
+            antherMatrix.makeRotationZ(stamen.angle + Math.PI / 2);
+            antherMatrix.scale(new THREE.Vector3(.64, 1.12, .71).multiplyScalar(stamen.size));
+            antherMatrix.setPosition(stamen.tip);
+          } else antherMatrix.makeTranslation(
             Math.cos(angle) * profile.antherRing,
             Math.sin(angle) * profile.antherRing,
             profile.antherZ,

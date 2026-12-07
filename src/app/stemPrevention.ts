@@ -69,18 +69,19 @@ export class StemPrevention {
         return result.graph;
     }
     bend(snapshot: PlantGraph, spec: BendSpec<StudioContextMap['bend']>, target: Vec3) {
-        const request = { branchId: spec.branchId, stationDistance: spec.stationDistance, target };
+        const request = { branchId: spec.branchId, stationDistance: spec.stationDistance, ring: spec.context.ring, target };
         const desired = bendRotationVector(snapshot, request), session = this.session(snapshot, spec, zero());
-        // The shared authored law caps at .996 radians for stiffness in [0,1].
-        // Fail closed if a future solver exceeds the proof's <=1-radian domain.
-        if (length(desired) > 1 || length(session.parameter) > 1) {
+        // Shortest-arc remapping has speed multiplier <= sec(maxAngle / 2).
+        // Ring edits stay on one fixed axis; interpolation cannot exceed this bound.
+        const bound = spec.context.ring?.limit ?? 1;
+        if (bound > 1.62 || length(desired) > bound + 1e-9 || length(session.parameter) > bound + 1e-9) {
             this.feedback = { reason: 'budget', existingPairs: session.environment.exempt.size, marks: [] };
             return applyBendRotation(snapshot, request, session.parameter);
         }
         const from = session.parameter;
         const result = limitStemMotion({
             at: t => applyBendRotation(snapshot, request, interpolateParameter(from, desired, t)),
-            speeds: bendPointSpeeds(snapshot, spec.branchId, parameterDistance(from, desired), spec.stationDistance),
+            speeds: bendPointSpeeds(snapshot, spec.branchId, parameterDistance(from, desired), spec.stationDistance, spec.context.ring?.weights, Math.max(1.2, 1 / Math.cos(bound / 2))),
         }, session.environment);
         session.parameter = interpolateParameter(from, desired, result.fraction);
         this.feedback = { reason: result.reason, existingPairs: session.environment.exempt.size, marks: result.marks };

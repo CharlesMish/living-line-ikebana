@@ -31,6 +31,7 @@ export interface UIState {
   selectedMaterialId: string;
   bendVariant: BendVariant;
   bendStationsMode: BendStationsMode;
+  pairedBend: boolean;
   /** Distinct station ids worth offering. Fewer than two hides the selector. */
   bendStationChoices: readonly BendStationId[];
   bendStationSelected: BendStationId | null;
@@ -146,6 +147,7 @@ const DEFAULT_STATE: UIState = {
   selectedMaterialId: "flowering-branch",
   bendVariant: "fixed-bead",
   bendStationsMode: "off",
+  pairedBend: false,
   bendStationChoices: [],
   bendStationSelected: null,
   experimentPanelOpen: false,
@@ -403,7 +405,7 @@ export function createUIBindings(options: CreateUIBindingsOptions = {}): UIBindi
     const stationChoices = currentState.bendStationsMode === "on" ? currentState.bendStationChoices : [];
     const showStations = stationChoices.length >= 2;
     bendGuide.textContent = currentState.bendVariant === "fixed-bead"
-      ? showStations
+      ? currentState.pairedBend ? "Drag either ring to bend. The outer ring shapes just the end." : showStations
         ? "Choose Lower, Middle, or Upper, then drag the pale point. The stem keeps its length."
         : "Drag the pale point into a broad curve. The stem keeps its length."
       : "Drag the middle of a selected branch into a broad curve. The stem keeps its length.";

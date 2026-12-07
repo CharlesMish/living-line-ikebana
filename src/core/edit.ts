@@ -5,6 +5,7 @@ import {
   reconstructFromDirections,
   sampleBranch,
 } from "./arcLength.ts";
+import { fitRing } from "./pairedBend.ts";
 import { clonePlantGraph } from "./clone.ts";
 import { activeChildrenByParent, descendantIds } from "./graph.ts";
 import { safeEditQuat, safeEditVec3 } from "./finite.ts";
@@ -175,6 +176,7 @@ const bendParameters = (snapshot: PlantGraph, request: BendRequest): { axis: Vec
   if (!source?.active) return null;
   const stationDistance = legalBendStation(source, request.stationDistance);
   if (stationDistance === null) return null;
+  if (request.ring) return { axis: request.ring.axis, totalRotation: fitRing(source, stationDistance, request.target, request.ring) };
   const station = sampleBranch(source, stationDistance);
   const requested = subtract(request.target, station.position);
   let perpendicular = projectPerpendicular(requested, station.tangent);
@@ -226,7 +228,7 @@ const applyBendParameters = (snapshot: PlantGraph, request: BendRequest,
   const stationDistance = legalBendStation(source, request.stationDistance);
   if (stationDistance === null) return graph;
   const { axis, totalRotation } = parameters;
-  const profiles = bendInfluenceProfile(source, stationDistance);
+  const profiles = request.ring?.weights ?? bendInfluenceProfile(source, stationDistance);
 
   const directions: Vec3[] = [];
   for (let index = 0; index < source.restLengths.length; index += 1) {
@@ -237,6 +239,10 @@ const applyBendParameters = (snapshot: PlantGraph, request: BendRequest,
 
   const acquiredFirstTangent = firstTangent(source);
   branch.points = reconstructFromDirections(source.points[0], directions, source.restLengths);
+  if (request.ring) {
+    // Preserve the untouched prefix exactly, including the planted exit.
+    for (let i=0;i<profiles.length && profiles[i] === 0;i++) branch.points[i+1] = cloneVec3(source.points[i+1]);
+  }
   branch.referenceNormal = transportNormal(source.referenceNormal, acquiredFirstTangent, firstTangent(branch));
   remapActiveDescendants(snapshot, graph, source.id);
   return graph;

@@ -80,6 +80,7 @@ export interface CutPlan {
 }
 
 export interface BendRequest {
+  ring?: import("./pairedBend.ts").RingGrab;
   branchId: string;
   stationDistance: number;
   target: Vec3;

@@ -1,3 +1,4 @@
+import { pairedRings, acquireRing } from "../core/pairedBend.ts";
 import { withBotanicalTones } from "./scene.ts";
 import { BotanicalTonesUI } from "./botanicalTonesUI.ts";
 import { DEFAULT_SCENE, sceneProfile, validateScene, type SceneSettings } from "./scene.ts";
@@ -1208,10 +1209,17 @@ export class IkebanaApp {
     }
     this.assignSelectedBranch(seatedGraph ? selectedBranchIdForSeatedGraph(seatedGraph) : null);
     this.sound.seat();
-    if (this.lastSaveSucceeded) this.ui.setStatus(this.bendVariant === "bead"
-      ? "Drag a branch to aim. Use the pale point to bend."
-      : "Drag to aim. Bend the middle of a selected branch.");
+    if (this.lastSaveSucceeded) this.ui.setStatus(this.seatingHint(seatedGraph));
     this.syncPresentation();
+  }
+
+  private seatingHint(graph?: PlantGraph) {
+    if (this.bendVariant === "touch") return "Drag to aim. Bend the middle of a selected branch.";
+    const root = graph?.branches.get(graph.rootBranchId);
+    if (graph && root && this.bendStationsMode === "off" && pairedRings(graph, root).length) {
+      return "Drag either ring to bend. The outer ring shapes just the end.";
+    }
+    return "Drag a branch to aim. Use the pale point to bend.";
   }
 
   private onCanvasPointerDown = (event: PointerEvent) => {
@@ -1399,7 +1407,9 @@ export class IkebanaApp {
     const graph = this.coordinator.getDocumentSnapshot().plants.get(candidate.plantId);
     const branch = graph?.branches.get(candidate.branchId);
     if (!graph || !branch?.active) return;
-    const beadDistance = this.acquiredBeadDistance(branch);
+    const pairEnabled = candidate.kind === "bend" && this.bendVariant === "bead" && this.bendStationsMode === "off";
+    const chosenRing = pairEnabled && pairedRings(graph, branch).find(ring => ring.distance === requestedStation);
+    const beadDistance = chosenRing ? requestedStation : this.acquiredBeadDistance(branch);
     const touchDistance = legalBendStation(branch, requestedStation);
     if (beadDistance === null || touchDistance === null) return;
     const stationDistance = this.bendVariant === "touch" ? touchDistance : beadDistance;
@@ -1425,12 +1435,12 @@ export class IkebanaApp {
         branchId: branch.id,
         beadStationDistance: beadDistance,
         touchMaterialDistance: touchDistance,
-        context: {},
+        context: chosenRing ? { ring: acquireRing(graph, branch, requestedStation, plane.normal) } : {},
       },
       { target: stationPoint },
     );
     if (!result.ok) return this.abortFailedBegin(gesture);
-    this.recordHit(event, "bend");
+    if (!chosenRing) this.recordHit(event, "bend"); // Keep paired rings out of the fixed-vs-touch study.
     this.ui.setStatus("Bend the line.");
   }
 
@@ -1786,9 +1796,7 @@ export class IkebanaApp {
         const seatedGraph = this.coordinator.getDocumentSnapshot().plants.get(gesture.plantId);
         this.assignSelectedBranch(seatedGraph ? selectedBranchIdForSeatedGraph(seatedGraph) : null);
         this.sound.seat();
-        if (this.lastSaveSucceeded) this.ui.setStatus(this.bendVariant === "bead"
-          ? "Drag a branch to aim. Use the pale point to bend."
-          : "Drag to aim. Bend the middle of a selected branch.");
+        if (this.lastSaveSucceeded) this.ui.setStatus(this.seatingHint(seatedGraph));
       } else {
         // An invalid release commits nothing and the coordinator never signals
         // cancellation for it either; that ambiguity would otherwise leave this
@@ -2276,6 +2284,8 @@ export class IkebanaApp {
       && stationBranch !== null;
     const stations = offerStations && stationBranch ? resolveBendStations(stationBranch) : [];
     const showStationChoices = stations.length >= 2;
+    const rings = debug.bendVariant === "bead" && this.bendStationsMode === "off" && stationBranch && selectedGraph
+      ? pairedRings(selectedGraph, stationBranch) : [];
     this.studio.setShapeAffordances({
       visible: debug.posture === "arrange" && debug.tool === "shape" && Boolean(selectedBranch?.active),
       bendVariant: debug.bendVariant,
@@ -2283,7 +2293,8 @@ export class IkebanaApp {
       touchCueDistance: debug.active?.kind === "bend" && debug.active.variant === "touch"
         ? debug.active.stationDistance
         : null,
-      beadStationDistance: this.bendStationsMode === "on"
+      outerBeadDistance: rings[1]?.distance,
+      beadStationDistance: rings.length ? rings[0].distance : this.bendStationsMode === "on"
         ? stationBranch ? this.acquiredBeadDistance(stationBranch) : null
         : undefined,
       showSelection: true,
@@ -2293,6 +2304,7 @@ export class IkebanaApp {
       canRemove: !this.workingSession && debug.posture === "arrange" && Boolean(selectedPlantId),
       selectedCuttingName: selectedGraph ? getMaterialDefinitions().find(material => material.generator.generatorVersion === selectedGraph.generatorVersion)?.materialId.replaceAll("-", " ") ?? "cutting" : null,
       bendStationsMode: this.bendStationsMode,
+      pairedBend: rings.length === 2,
       bendStationChoices: showStationChoices ? stations.map((station) => station.id) : [],
       bendStationSelected: showStationChoices && stationBranch
         ? selectBendStation(stationBranch, this.bendStationPreference)?.id ?? null
@@ -2587,7 +2599,7 @@ export class IkebanaApp {
         });
       }
     }
-    return targets;
+    return [...targets, ...this.studio.visibleBendTargets().map(t => ({ ...t, region: this.sixWayRegion(t.x, t.y) }))];
   }
 
   private sixWayRegion(x: number, y: number) {

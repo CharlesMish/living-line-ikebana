@@ -37,13 +37,18 @@
                 <span>Edit</span>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
               </button>
-              <div id="edit-options" class="edit-options" role="group" aria-label="Turn, recover and remove cuttings" hidden>
+              <div id="edit-options" class="edit-options" role="group" aria-label="Turn a cutting, twist a part, or undo an edit" hidden>
                 <p class="cutting-turn-heading"><span id="turn-cutting-label">Turn:</span> <span id="turn-cutting-selection">In Shape, tap a stem to select it.</span></p>
                 <div class="cutting-turn-actions" role="group" aria-labelledby="turn-cutting-label turn-cutting-selection" aria-describedby="turn-cutting-note">
                   <button id="turn-cutting-left" type="button" disabled aria-label="Turn selected cutting left by 15 degrees">↶ Left 15°</button>
                   <button id="turn-cutting-right" type="button" disabled aria-label="Turn selected cutting right by 15 degrees">Right 15° ↷</button>
                 </div>
                 <p id="turn-cutting-note">Turns around its seat; keeps its lean.</p>
+                <p id="twist-organ-label">Tap a flower, leaf or seed disc in Shape to twist it.</p>
+                <div id="twist-organ-actions" class="cutting-turn-actions" role="group" aria-labelledby="twist-organ-label" hidden>
+                  <button id="twist-organ-left" type="button" disabled aria-label="Twist selected part left by 15 degrees">↶ Left 15°</button>
+                  <button id="twist-organ-right" type="button" disabled aria-label="Twist selected part right by 15 degrees">Right 15° ↷</button>
+                </div>
                 <div class="cutting-recovery-actions" role="group" aria-label="Recover or remove the selected cutting">
                   <button id="undo-edit" type="button" data-testid="undo-edit" disabled>Undo last edit</button>
                   <button id="remove-cutting" type="button" data-testid="remove-cutting" aria-label="Remove selected cutting" disabled>Remove</button>
@@ -659,7 +664,7 @@
         </div>
         <ol class="craft-guide">
           <li><strong>Place.</strong> Drag the selected cutting onto the pins. Open Materials to choose another; choosing does not place it.</li>
-          <li><strong>Aim.</strong> Drag a branch to turn its continuation.</li>
+          <li><strong>Aim.</strong> Drag a branch to turn its continuation. To twist just one flower, leaf or seed disc on its stalk, tap that part in Shape, then open Edit.</li>
           <li><strong>Bend.</strong> <span data-guide-bend>Drag the pale point into a broad curve. The stem keeps its length.</span></li>
           <li><strong>Slide the base.</strong> Drag the base ring to slide the cutting across the pins.</li>
           <li><strong>Prune.</strong> Slide along a stem. The faded part will leave when you release. Press Escape, or switch tools, to cancel.</li>

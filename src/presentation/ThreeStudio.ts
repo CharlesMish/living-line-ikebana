@@ -76,6 +76,7 @@ export interface ShapeAffordanceState {
    * Null hides the bead.
    */
   beadStationDistance?: number | null;
+  outerBeadDistance?: number;
   showSelection?: boolean;
 }
 
@@ -414,6 +415,7 @@ export class ThreeStudio {
   private plantingCue: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial> | null = null;
   private readonly baseHandle: HandleVisual;
   private readonly bendHandle: HandleVisual;
+  private outerBendHandle?: HandleVisual;
   private readonly touchCue: THREE.Group;
   private readonly cutCollar: THREE.Mesh<THREE.TorusGeometry, THREE.MeshBasicMaterial>;
   private readonly options: Required<Pick<ThreeStudioOptions, "maxPixelRatio" | "debugHitTargets">>
@@ -1767,6 +1769,7 @@ export class ThreeStudio {
     }
     this.baseHandle.group.visible = false;
     this.bendHandle.group.visible = false;
+    if (this.outerBendHandle) this.outerBendHandle.group.visible = false;
     this.touchCue.visible = false;
     this.fixedBendDistance = null;
 
@@ -1795,7 +1798,19 @@ export class ThreeStudio {
           this.bendHandle.group.position.copy(toThree(sample.position));
           this.bendHandle.group.quaternion.copy(this.camera.quaternion);
           this.bendHandle.group.visible = true;
-          this.updateBendCueScale();
+          this.updateBendCueScale(this.bendHandle);
+          const outer = this.shapeAffordances.outerBeadDistance;
+          if (outer !== undefined) {
+            if (!this.outerBendHandle) {
+              this.outerBendHandle = this.buildBendHandle();
+              this.scene.add(this.outerBendHandle.group);
+            }
+            const handle = this.outerBendHandle;
+            handle.group.position.copy(toThree(sampleBranch(selected.branch, outer).position));
+            handle.group.quaternion.copy(this.camera.quaternion);
+            handle.group.visible = true;
+            this.updateBendCueScale(handle);
+          }
         }
       }
     }
@@ -1812,8 +1827,18 @@ export class ThreeStudio {
     }
   }
 
-  private updateBendCueScale() {
-    const group = this.bendHandle.group;
+  /** Inspect the projected centres of the actual visible handles. */
+  visibleBendTargets() {
+    return [this.bendHandle, this.outerBendHandle].flatMap((handle, index) => {
+      if (!handle?.group.visible || !this.selection) return [];
+      const p = this.projectPoint(toVec3(handle.group.position));
+      return [{ ...this.selection, role: "bend", x: p.clientX, y: p.clientY,
+        materialDistance: index ? this.shapeAffordances.outerBeadDistance : this.fixedBendDistance }];
+    });
+  }
+
+  private updateBendCueScale(handle: HandleVisual) {
+    const group = handle.group;
     const bead = group.getObjectByName("bend-bead");
     const halo = group.getObjectByName("bend-halo");
     if (!group.visible || !bead || !halo) return;
@@ -2120,6 +2145,7 @@ export class ThreeStudio {
     const targets: THREE.Object3D[] = [];
     if (this.baseHandle.group.visible) targets.push(this.baseHandle.hit);
     if (this.bendHandle.group.visible) targets.push(this.bendHandle.hit);
+    if (this.outerBendHandle?.group.visible) targets.push(this.outerBendHandle.hit);
     for (const plant of this.plants.values()) {
       for (const branch of plant.graph.branches.values()) {
         if (branch.active) {
@@ -2151,9 +2177,10 @@ export class ThreeStudio {
       if (data.handleKind) {
         const selected = this.selectedBranch();
         if (!selected) continue;
-        const group = data.handleKind === "base" ? this.baseHandle.group : this.bendHandle.group;
+        const outer = this.outerBendHandle && intersection.object === this.outerBendHandle.hit;
+        const group = intersection.object.parent!; // Each proxy is a direct child of its handle.
         const projected = this.projectPoint(toVec3(group.position));
-        const stableId = `${selected.plant.graph.id}:handle-${data.handleKind}`;
+        const stableId = `${selected.plant.graph.id}:handle-${data.handleKind}${outer ? "-outer" : ""}`;
         const pointerDepth = group.position.clone()
           .sub(acquisitionRay.origin)
           .dot(acquisitionRay.direction);
@@ -2162,7 +2189,7 @@ export class ThreeStudio {
           priorityTier: 0,
           plantId: selected.plant.graph.id,
           branchId: selected.branch.id,
-          materialDistance: data.handleKind === "bend" ? this.fixedBendDistance ?? 0 : 0,
+          materialDistance: outer ? this.shapeAffordances.outerBeadDistance! : data.handleKind === "bend" ? this.fixedBendDistance ?? 0 : 0,
           worldPoint: toVec3(group.position),
           screenDistancePx: Math.hypot(projected.clientX - clientX, projected.clientY - clientY),
           rayDepth: pointerDepth,
@@ -2280,8 +2307,11 @@ export class ThreeStudio {
     const acquiredRay = { origin: toVec3(ray.origin), direction: toVec3(ray.direction) };
     const selected = this.selectedBranch();
     if (selected) {
-      for (const kind of ["base", "bend"] as const) {
-        const group = (kind === "base" ? this.baseHandle : this.bendHandle).group;
+      for (const handle of [this.baseHandle, this.bendHandle, this.outerBendHandle]) {
+        if (!handle) continue;
+        const kind = handle === this.baseHandle ? "base" : "bend";
+        const outer = handle === this.outerBendHandle;
+        const group = handle.group;
         if (!group.visible) continue;
         const point = toVec3(group.position);
         const projected = this.projectPoint(point);
@@ -2290,9 +2320,9 @@ export class ThreeStudio {
         if (!projected.visible || rayDepth <= 0 || distance > HANDLE_ACQUISITION_RADIUS_PX) continue;
         result.push({
           kind, priorityTier: 0, plantId: selected.plant.graph.id, branchId: selected.branch.id,
-          materialDistance: kind === "bend" ? this.fixedBendDistance ?? 0 : 0,
+          materialDistance: outer ? this.shapeAffordances.outerBeadDistance! : kind === "bend" ? this.fixedBendDistance ?? 0 : 0,
           worldPoint: point, screenDistancePx: distance, rayDepth,
-          stableId: `${selected.plant.graph.id}:handle-${kind}`,
+          stableId: `${selected.plant.graph.id}:handle-${kind}${outer ? "-outer" : ""}`,
         });
       }
     }
@@ -2473,9 +2503,10 @@ export class ThreeStudio {
 
   renderNow() {
     if (!this.canvas || !this.renderer || this.disposed) return;
-    if (this.bendHandle.group.visible) {
-      this.bendHandle.group.quaternion.copy(this.camera.quaternion);
-      this.updateBendCueScale();
+    for (const handle of [this.bendHandle, this.outerBendHandle]) {
+      if (!handle?.group.visible) continue;
+      handle.group.quaternion.copy(this.camera.quaternion);
+      this.updateBendCueScale(handle);
     }
     if (this.touchCue.visible) this.touchCue.quaternion.copy(this.camera.quaternion);
     if (this.scene.fog instanceof THREE.Fog) {

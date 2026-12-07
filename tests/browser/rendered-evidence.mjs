@@ -23,6 +23,7 @@ import { checkFlowerCraft } from "./flower-craft.mjs";
 import { checkGardenVisit } from "./garden-visit.mjs";
 import { checkSilverSeedAnatomy } from "./silver-seed-anatomy.mjs";
 import { checkRenderingEfficiency } from "./render-efficiency.mjs";
+import { checkPairedBend } from "./paired-bend.mjs";
 
 if (process.env.IKEBANA_RENDER_EVIDENCE !== "1") {
   console.log("SKIP rendered evidence (set IKEBANA_RENDER_EVIDENCE=1 to enable)");
@@ -350,6 +351,7 @@ try {
   browser = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   record.browser = browser.version();
   for (const config of cases) await exercise(config);
+  record.pairedBend = await checkPairedBend({ browser, baseURL });
   record.renderingEfficiency = await checkRenderingEfficiency({ browser, baseURL, output });
   record.violetCuttings = await checkVioletCuttings({ browser, baseURL, output });
   record.gardenVisit = await checkGardenVisit({ browser, baseURL, output, cases });

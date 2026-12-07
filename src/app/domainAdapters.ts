@@ -38,7 +38,7 @@ export interface StudioInputMap extends OperationInputMap {
 export interface StudioContextMap extends OperationContextMap {
   insert: Record<string, never>;
   aim: { readonly surfaceGrip?: Readonly<Vec3>; readonly headTilt?: boolean };
-  bend: Record<string, never>;
+  bend: { readonly ring?: import("../core/pairedBend.ts").RingGrab };
   base: Record<string, never>;
   prune: Record<string, never>;
   camera: Record<string, never>;
@@ -90,6 +90,7 @@ export function createDomainAdapters(prevention?: StemPrevention, profile?: Vess
       return bendBranch(graph, {
         branchId: spec.branchId,
         stationDistance: spec.stationDistance,
+        ring: spec.context.ring,
         target: input.target,
       });
     },

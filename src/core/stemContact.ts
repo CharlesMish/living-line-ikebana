@@ -93,16 +93,18 @@ export function aimPointSpeeds(snapshot: PlantGraph, branchId: string, rotationD
  * (u cross v,1+u dot v), norm>=2cos(.5), derivative norm=|v'|.
  * Normalization cannot increase derivative beyond |v'|/norm; angular speed
  * is 2|q'|, hence the factor 1/cos(.5)<1.2. Descendant rotation angle never
- * exceeds its parent's; the same bound applies recursively. No sampled estimate.
+ * exceeds its parent's; the same bound applies recursively. For paired rings
+ * the caller supplies the same segment weights as the solver and uses
+ * sec(bound/2) for their larger frozen angle range. No sampled estimate.
  */
-export function bendPointSpeeds(snapshot: PlantGraph, branchId: string, rotationDelta: number, requestedStation?: number): Map<string, number[]> {
+export function bendPointSpeeds(snapshot: PlantGraph, branchId: string, rotationDelta: number, requestedStation?: number, weights?: readonly number[], remapFactor = 1.2): Map<string, number[]> {
     const result = new Map<string, number[]>(), source = snapshot.branches.get(branchId);
     if (!source?.active)
         return result;
     const station = legalBendStation(source, requestedStation);
     if (station === null)
         return result;
-    const angular = bendInfluenceProfile(source, station).map(p => p * rotationDelta);
+    const angular = (weights ?? bendInfluenceProfile(source, station)).map(p => p * rotationDelta);
     const points = [0];
     source.restLengths.forEach((r, i) => points.push(points[i] + r * angular[i]));
     const visit = (branch: Branch, speeds: number[], angles: number[]) => {
@@ -111,7 +113,7 @@ export function bendPointSpeeds(snapshot: PlantGraph, branchId: string, rotation
             if (child.active) {
                 const at = sampleBranch(branch, child.parentDistance), i = at.segmentIndex;
                 const anchor = speeds[i] + (speeds[i + 1] - speeds[i]) * at.segmentT;
-                const turn = 1.2 * angles[i];
+                const turn = remapFactor * angles[i];
                 visit(child, child.points.map(p => anchor + turn * distance(p, child.points[0])), child.restLengths.map(() => turn));
             }
     };

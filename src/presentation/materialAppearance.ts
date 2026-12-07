@@ -230,6 +230,10 @@ const lanternSpray: MaterialAppearance = Object.freeze({
     hitRadius: 0.56, hitCenterY: 0.5 }),
   bloom: Object.freeze({ form: "lantern", color: 0xe68a2e, roughness: 0.74, hitRadius: 0.36, hitCenterY: 0.20 }),
 });
+const petalBellFlower = Object.freeze({
+  ...noddingFlower,
+  bloom: Object.freeze({ ...noddingFlower.bloom, color: 0x9aaac6, collarColor: 0x5d7450 }),
+});
 const appearances: Readonly<Record<string, MaterialAppearance>> = Object.freeze({
   "one-branch-v1": flowering,
   "leafy-shoot-v1": leafy,
@@ -241,6 +245,7 @@ const appearances: Readonly<Record<string, MaterialAppearance>> = Object.freeze(
   "silver-seed-v1": silverSeed,
   "parasol-leaf-v1": parasolLeaf,
   "lantern-spray-v1": lanternSpray,
+  "lantern-spray-v2": lanternSpray,
   "bare-branch-v1": bare,
   "single-flower-v1": singleFlower,
   "reed-v1": reed,
@@ -258,10 +263,8 @@ const appearances: Readonly<Record<string, MaterialAppearance>> = Object.freeze(
   "fern-frond-v1": fernFrond,
   "fern-frond-v2": fernFrond,
   "blossom-spray-v2": blossomSpray,
-  "nodding-flower-v2": Object.freeze({
-    ...noddingFlower,
-    bloom: Object.freeze({ ...noddingFlower.bloom, color: 0x9aaac6, collarColor: 0x5d7450 }),
-  }),
+  "nodding-flower-v2": petalBellFlower,
+  "nodding-flower-v3": petalBellFlower,
 });
 export function getMaterialAppearance(generatorVersion: string): MaterialAppearance {
   const appearance = appearances[generatorVersion];

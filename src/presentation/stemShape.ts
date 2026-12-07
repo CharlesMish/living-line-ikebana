@@ -65,7 +65,13 @@ export function stemCharacter(generatorVersion: string): StemCharacter {
 
 const STOCK_LIMIT = 96;
 type StockTip = "pointed" | "receptacle" | "attached";
-interface BranchStock { length: number; tip: StockTip }
+interface BranchStock {
+  length: number;
+  tip: StockTip;
+  /** Only the nodding flower is authored as three pieces of one flower axis. */
+  outletRadius?: number;
+  continuesAxis?: boolean;
+}
 
 function stockTip(graph: PlantGraph, branch: Branch): StockTip {
   const threshold = branch.activeLength - Math.max(0.02, (branch.restLengths.at(-1) ?? 0) * 0.5);
@@ -90,6 +96,18 @@ function branchStock(graph: PlantGraph): ReadonlyMap<string, BranchStock> {
     try {
       const stock = definition.generate(graph.id, graph.seed, { x: 0, y: 0.55, z: 0 });
       for (const branch of stock.branches.values()) lengths.set(branch.id, { length: branch.activeLength, tip: stockTip(stock, branch) });
+      // An edit station isn't a botanical growing tip. Read both joins from the
+      // uncut source once: pruning off a child may never change the skin below it.
+      if (stock.generatorVersion === "nodding-flower-v2" || stock.generatorVersion === "nodding-flower-v3") {
+        for (const child of stock.branches.values()) {
+          const parent = child.parentId && stock.branches.get(child.parentId);
+          if (!parent || Math.abs(child.parentDistance - parent.activeLength) > 1e-7) continue;
+          const inlet = lengths.get(child.id)!, outlet = lengths.get(parent.id)!;
+          inlet.continuesAxis = true;
+          outlet.tip = "attached";
+          outlet.outletRadius = child.radius;
+        }
+      }
     } catch { /* Presentation never fails on an unreadable stock. */ }
   }
   if (stockCache.size >= STOCK_LIMIT) stockCache.delete(stockCache.keys().next().value!);
@@ -131,10 +149,11 @@ function buildShape(graph: PlantGraph, branch: Branch, stock: ReadonlyMap<string
   const character = stemCharacter(graph.generatorVersion);
   const seed = botanicalSeed(`stem:${branch.id}`, graph.seed);
   const stockLength = Math.max(branch.activeLength, stock.get(branch.id)?.length ?? branch.activeLength, 1e-6);
-  const fitted = parentShape ? Math.min(branch.radius, 0.9 * parentShape.meanRadiusAt(branch.parentDistance)) : branch.radius;
+  const { continuesAxis, outletRadius } = stock.get(branch.id) ?? {};
+  const fitted = parentShape && !continuesAxis ? Math.min(branch.radius, 0.9 * parentShape.meanRadiusAt(branch.parentDistance)) : branch.radius;
   const baseRadius = Math.max(fitted, branch.radius * 0.45);
   const kindScale = KIND_SCALE[branch.kind];
-  const tipRatio = 1 - (1 - character.tipRatio) * kindScale;
+  const tipRatio = outletRadius !== undefined ? outletRadius / baseRadius : 1 - (1 - character.tipRatio) * kindScale;
 
   const cut = branch.activeLength < stockLength - 1e-5;
   // Pruning exposes a new face; the wood below it still belongs to the original tip.
@@ -152,12 +171,18 @@ function buildShape(graph: PlantGraph, branch: Branch, stock: ReadonlyMap<string
     1 + (channel(seed, 7) - 0.5) * 0.06,
   ];
   const collars = [...graph.branches.values()]
-    .filter((child) => child.parentId === branch.id)
+    .filter((child) => child.parentId === branch.id && !stock.get(child.id)?.continuesAxis)
     .map((child) => child.parentDistance);
   const collarWidth = Math.max(2.5 * baseRadius, 0.16);
   // Uncut growing tips close over their last stretch of stock.
   const closeLength = Math.min(0.35 * stockLength, Math.max(4 * baseRadius, 0.12));
 
+  // Resolve the two ends to circular, equally wide rings regardless of their
+  // separately transported material frames. Undo, cut and aim all use these
+  // same intrinsic coordinates. A normal side shoot keeps its ordinary collar.
+  const joinWidth = Math.min(stockLength * .45, .14);
+  const inletBlend = (s: number) => continuesAxis ? smooth(clamp01(1 - s / joinWidth)) : 0;
+  const outletBlend = (s: number) => outletRadius !== undefined ? smooth(clamp01(1 - (stockLength - s) / joinWidth)) : 0;
   const meanRadiusAt = (distance: number): number => {
     const s = Math.min(Math.max(distance, 0), stockLength);
     const u = s / stockLength;
@@ -174,6 +199,8 @@ function buildShape(graph: PlantGraph, branch: Branch, stock: ReadonlyMap<string
       const v = clamp01((s - (stockLength - closeLength * 0.6)) / (closeLength * 0.6));
       radius *= 1 + 0.16 * smooth(v);
     }
+    if (continuesAxis) radius += (baseRadius - radius) * inletBlend(s);
+    if (outletRadius !== undefined) radius += (outletRadius - radius) * outletBlend(s);
     return Math.max(radius, baseRadius * 0.12);
   };
 
@@ -185,7 +212,7 @@ function buildShape(graph: PlantGraph, branch: Branch, stock: ReadonlyMap<string
     meanRadiusAt,
     radiusAt(distance, angle) {
       const s = Math.min(Math.max(distance, 0), stockLength);
-      const oval = 1 + character.oval * Math.cos(2 * (angle - ovalPhase - ovalTurn * s / stockLength));
+      const oval = 1 + character.oval * (1 - inletBlend(s) - outletBlend(s)) * Math.cos(2 * (angle - ovalPhase - ovalTurn * s / stockLength));
       return meanRadiusAt(s) * oval;
     },
     toneAt(distance) {

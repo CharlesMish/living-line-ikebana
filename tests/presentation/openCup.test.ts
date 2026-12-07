@@ -86,3 +86,49 @@ test("single flower stays distinct from Compact, updates tones and exposes front
     } finally { dispose(); }
   }
 });
+
+test("Single flower shingles its broad petals and seats its sepals on the reverse", () => {
+  const front = new THREE.Vector3(0, 0, 1), back = new THREE.Vector3(0, 0, -1);
+  const ray = new THREE.Raycaster(), material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  try {
+    for (const seed of [0, 8278, 9255, 10232, 0xffffffff]) {
+      const corolla = createOpenCupCorollaGeometry(seed), calyx = createOpenCupCalyxGeometry(seed);
+      try {
+        const petals = new THREE.Mesh(corolla, material), rear = new THREE.Mesh(calyx, material);
+        const indices = corolla.index!, verticesPerPetal = corolla.getAttribute("position").count / 5;
+        let overlapped = 0, clasped = 0;
+        for (let a = 0; a < 100; a++) {
+          const turn = (a + 0.17) * 2 * Math.PI / 100;
+          for (const radius of [0.14, 0.18, 0.22, 0.26, 0.32, 0.38, 0.43]) {
+            const x = Math.cos(turn) * radius, y = Math.sin(turn) * radius;
+            ray.set(new THREE.Vector3(x, y, 1), back);
+            const heights = new Map<number, number[]>();
+            for (const hit of ray.intersectObject(petals)) {
+              const vertex = indices.getX(hit.faceIndex! * 3), id = Math.floor(vertex / verticesPerPetal);
+              if (!heights.has(id)) heights.set(id, []);
+              heights.get(id)!.push(hit.point.z);
+            }
+            const layers = [...heights.values()].map(h => [Math.min(...h), Math.max(...h)]).sort((l, r) => l[0] - r[0]);
+            if (layers.length > 1) {
+              overlapped++;
+              for (let i = 1; i < layers.length; i++) {
+                assert.ok(layers[i][0] - layers[i - 1][1] > 0.001, "overlapping petals must have air between their skins");
+              }
+            }
+            if (radius >= 0.18 && radius <= 0.22) {
+              ray.set(new THREE.Vector3(x, y, -1), front);
+              const sepal = ray.intersectObject(rear)[0];
+              if (!sepal) continue;
+              clasped++;
+              assert.ok(layers.length > 0, "outer sepal must back a petal");
+              const clearance = layers[0][0] - sepal.point.z;
+              assert.ok(clearance > -0.002 && clearance < 0.018, "outer sepal stays against the underside");
+            }
+          }
+        }
+        assert.ok(overlapped > 100, "the test samples real shingled margins, rather than disjoint petals");
+        assert.ok(clasped >= 15, "the test samples the outer length of the sepals");
+      } finally { corolla.dispose(); calyx.dispose(); }
+    }
+  } finally { material.dispose(); }
+});

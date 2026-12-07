@@ -787,3 +787,11 @@ untouched; the catalog only gains a final entry.
 - The material has no tone family; it resolves to Natural like reed and
   trailer, so saved scenes gain no key. A build without this generator refuses
   a backup that contains it, whole, by the existing import law.
+
+### Hanging flower stock
+
+New Lantern spray cuttings reserve `lantern-spray-v2`. The distal arm turns down past its crest; each of the same five independent pedicels leaves its node outward and ends near vertical. These lines are authored once by the deterministic generator. The pending graph, pick path, bends, cuts, reload, and working copy all use those same points. There is no real-time weight simulation. V1 remains registered for existing bowls, old work and backups; older builds cannot import new v2 material.
+
+For `nodding-flower-v2`, two editing joints divide one continuous flowering axis. In its natural drawing, rings on either side meet at the original continuation's stock radius; removal of a distal piece does not change the profile on the piece kept. This is a surface correction only: supports, radii in the save, flowers, hit paths, and v1 stay unchanged.
+
+New Nodding flower stock uses `nodding-flower-v3`: its original authored arc is sampled more closely around the crest. Tube rings, pick path and cuts still share canonical samples. Existing v2 arrangements and the historical Botanical refinements profile keep the older nine-segment neck; v1 is also retained. Older builds cannot open newly generated v3. The ordinary bend solver and default bead fraction are unchanged; the finer crest resolves touch nearer the neck’s root. Across six seeds and three displacements at the default bead, bloom movement differed by at most 0.007 world units from v2 (under 3%); touch bends at the steepest turn differed by up to 0.061, about 4% of neck length. This is automated comparison, not Pencil evidence.

@@ -20,6 +20,24 @@
       <div id="studio" class="studio" aria-label="Ikebana arrangement space"></div>
 
       <header class="top-chrome" aria-label="Studio controls">
+        <section id="reed-lesson" aria-labelledby="reed-lesson-title" hidden>
+          <div class="reed-lesson-heading">
+            <h2 id="reed-lesson-title" tabindex="-1" aria-describedby="reed-lesson-hint">Shape one reed</h2>
+            <button type="button" class="quiet-button" id="reed-lesson-return">Return to my bowl</button>
+          </div>
+          <div class="reed-lesson-steps" role="group" aria-label="Try a gesture">
+            <button type="button" data-reed-step="lean" aria-pressed="true">1 · Lean</button>
+            <button type="button" data-reed-step="bend" aria-pressed="false">2 · Bend</button>
+            <button type="button" data-reed-step="look" aria-pressed="false">3 · Step Back</button>
+          </div>
+          <div id="reed-bend-study" class="reed-lesson-steps" role="group" aria-label="Practice bend point" hidden>
+            <button type="button" data-practice-station="lower" aria-pressed="false">Lower</button>
+            <button type="button" data-practice-station="middle" aria-pressed="true">Middle</button>
+            <button type="button" data-practice-station="upper" aria-pressed="false">Upper</button>
+            <button type="button" id="reed-reset">Reset reed</button>
+          </div>
+          <p id="reed-lesson-hint" aria-live="polite" aria-atomic="true"></p>
+        </section>
         <div class="top-row">
           <div class="wordmark" aria-label="Living Line">
             <span class="wordmark-mark" aria-hidden="true"></span>
@@ -37,13 +55,18 @@
                 <span>Edit</span>
                 <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 6 4 4 4-4"/></svg>
               </button>
-              <div id="edit-options" class="edit-options" role="group" aria-label="Turn, recover and remove cuttings" hidden>
+              <div id="edit-options" class="edit-options" role="group" aria-label="Turn a cutting, twist a part, or undo an edit" hidden>
                 <p class="cutting-turn-heading"><span id="turn-cutting-label">Turn:</span> <span id="turn-cutting-selection">In Shape, tap a stem to select it.</span></p>
                 <div class="cutting-turn-actions" role="group" aria-labelledby="turn-cutting-label turn-cutting-selection" aria-describedby="turn-cutting-note">
                   <button id="turn-cutting-left" type="button" disabled aria-label="Turn selected cutting left by 15 degrees">↶ Left 15°</button>
                   <button id="turn-cutting-right" type="button" disabled aria-label="Turn selected cutting right by 15 degrees">Right 15° ↷</button>
                 </div>
                 <p id="turn-cutting-note">Turns around its seat; keeps its lean.</p>
+                <p id="twist-organ-label">Tap a flower, leaf or seed disc in Shape to twist it.</p>
+                <div id="twist-organ-actions" class="cutting-turn-actions" role="group" aria-labelledby="twist-organ-label" hidden>
+                  <button id="twist-organ-left" type="button" disabled aria-label="Twist selected part left by 15 degrees">↶ Left 15°</button>
+                  <button id="twist-organ-right" type="button" disabled aria-label="Twist selected part right by 15 degrees">Right 15° ↷</button>
+                </div>
                 <div class="cutting-recovery-actions" role="group" aria-label="Recover or remove the selected cutting">
                   <button id="undo-edit" type="button" data-testid="undo-edit" disabled>Undo last edit</button>
                   <button id="remove-cutting" type="button" data-testid="remove-cutting" aria-label="Remove selected cutting" disabled>Remove</button>
@@ -103,6 +126,7 @@
           </div>
 
           <div class="material-dock">
+            <div class="source-and-stock">
             <button
               id="selected-cutting"
               class="material-card"
@@ -136,6 +160,14 @@
                 <i></i><i></i><i></i>
               </span>
             </button>
+            <label class="reed-stock-field" hidden>Length
+              <select id="reed-stock" aria-label="Next reed length" data-testid="reed-stock">
+                <option value="mixed">Mixed</option>
+                <option value="short">Short</option>
+                <option value="tall">Tall</option>
+              </select>
+            </label>
+            </div>
             <div class="material-menu">
               <button
                 id="materials-toggle"
@@ -192,25 +224,6 @@
                     <ellipse class="cutting-leaf" cx="228" cy="58" rx="12" ry="4" transform="rotate(-12 228 58)" />
                   </svg>
                   <span class="material-choice-name">Arching trailer</span>
-                </button>
-                <button type="button" data-material-choice="foliage-fan" data-testid="material-choice-foliage-fan" aria-pressed="false">
-                  <svg class="cutting-silhouette" viewBox="0 0 300 72" aria-hidden="true" focusable="false">
-                    <path class="cutting-stem" d="M150 66 C148 50 146 40 150 32" />
-                    <path class="cutting-twig" d="M148 44 C112 38 74 30 28 22" />
-                    <path class="cutting-twig" d="M152 42 C190 36 230 30 278 22" />
-                    <path class="cutting-twig" d="M150 34 C154 22 158 14 164 6" />
-                    <g class="cutting-leaf">
-                      <ellipse cx="46" cy="20" rx="14" ry="5" transform="rotate(-16 46 20)" />
-                      <ellipse cx="88" cy="32" rx="12" ry="5" transform="rotate(-6 88 32)" />
-                      <ellipse cx="124" cy="40" rx="11" ry="4" transform="rotate(14 124 40)" />
-                      <ellipse cx="186" cy="38" rx="11" ry="4" transform="rotate(-12 186 38)" />
-                      <ellipse cx="224" cy="28" rx="12" ry="5" transform="rotate(8 224 28)" />
-                      <ellipse cx="262" cy="18" rx="14" ry="5" transform="rotate(18 262 18)" />
-                      <ellipse cx="142" cy="16" rx="10" ry="4" transform="rotate(-28 142 16)" />
-                      <ellipse cx="176" cy="12" rx="10" ry="4" transform="rotate(22 176 12)" />
-                    </g>
-                  </svg>
-                  <span class="material-choice-name">Foliage fan</span>
                 </button>
                 <button type="button" data-material-choice="blossom-spray" data-testid="material-choice-blossom-spray" aria-pressed="false">
                   <svg class="cutting-silhouette" viewBox="0 0 300 72" aria-hidden="true" focusable="false">
@@ -309,6 +322,25 @@
                 <button type="button" data-material-choice="lantern-spray" data-testid="material-choice-lantern-spray" aria-pressed="false"><svg class="cutting-silhouette" viewBox="0 0 300 72" aria-hidden="true" focusable="false"><path class="cutting-stem" d="M22 64 C58 26 116 14 186 22 C220 26 248 34 274 46"/><path class="cutting-twig" d="M98 22 L102 38 M142 18 L146 34 M186 22 L190 38 M228 28 L231 44 M264 41 L266 54"/><ellipse class="cutting-leaf" cx="56" cy="44" rx="13" ry="4.5" transform="rotate(-32 56 44)"/><ellipse class="cutting-leaf" cx="76" cy="30" rx="11" ry="4" transform="rotate(26 76 30)"/><g fill="#e68a2e" stroke="#678556" stroke-width="1"><path d="M95 38 C91 44 93 53 102 56 C111 53 113 44 109 38 Z"/><path d="M139 34 C135 40 137 49 146 52 C155 49 157 40 153 34 Z"/><path d="M183 38 C179 44 181 52 190 55 C199 52 201 44 197 38 Z"/><path d="M225 44 C221 50 223 58 231 60 C239 58 241 50 237 44 Z"/><path d="M261 54 C258 59 260 65 266 67 C272 65 274 59 271 54 Z"/></g></svg><span class="material-choice-name">Lantern spray</span></button>
                 <details id="material-more" class="material-more">
                   <summary>More cuttings</summary>
+                <button type="button" data-material-choice="foliage-fan" data-testid="material-choice-foliage-fan" aria-pressed="false">
+                  <svg class="cutting-silhouette" viewBox="0 0 300 72" aria-hidden="true" focusable="false">
+                    <path class="cutting-stem" d="M150 66 C148 50 146 40 150 32" />
+                    <path class="cutting-twig" d="M148 44 C112 38 74 30 28 22" />
+                    <path class="cutting-twig" d="M152 42 C190 36 230 30 278 22" />
+                    <path class="cutting-twig" d="M150 34 C154 22 158 14 164 6" />
+                    <g class="cutting-leaf">
+                      <ellipse cx="46" cy="20" rx="14" ry="5" transform="rotate(-16 46 20)" />
+                      <ellipse cx="88" cy="32" rx="12" ry="5" transform="rotate(-6 88 32)" />
+                      <ellipse cx="124" cy="40" rx="11" ry="4" transform="rotate(14 124 40)" />
+                      <ellipse cx="186" cy="38" rx="11" ry="4" transform="rotate(-12 186 38)" />
+                      <ellipse cx="224" cy="28" rx="12" ry="5" transform="rotate(8 224 28)" />
+                      <ellipse cx="262" cy="18" rx="14" ry="5" transform="rotate(18 262 18)" />
+                      <ellipse cx="142" cy="16" rx="10" ry="4" transform="rotate(-28 142 16)" />
+                      <ellipse cx="176" cy="12" rx="10" ry="4" transform="rotate(22 176 12)" />
+                    </g>
+                  </svg>
+                  <span class="material-choice-name">Foliage fan</span>
+                </button>
                 <button type="button" data-material-choice="single-flower" data-testid="material-choice-single-flower" aria-pressed="false">
                   <svg class="cutting-silhouette" viewBox="0 0 300 72" aria-hidden="true" focusable="false">
                     <path class="cutting-stem" d="M22 62 C92 58 148 42 198 24 C228 14 248 10 262 8" />
@@ -463,8 +495,8 @@
               <span class="material-grip" aria-hidden="true"><i></i><i></i><i></i></span>
             </template>
             <template id="material-template-reed" data-material-label="reed">
-              <svg class="cutting-silhouette" viewBox="0 0 300 72" aria-hidden="true" focusable="false">
-                <path class="cutting-stem" d="M146 66 C144 48 149 28 158 6" />
+              <svg class="cutting-silhouette reed-stock-profile" viewBox="0 0 30 64" aria-hidden="true" focusable="false">
+                <path class="cutting-stem" data-reed-profile d="" />
               </svg>
               <span class="material-copy">
                 <span class="material-name">Reed</span>
@@ -657,9 +689,14 @@
           </div>
           <button id="experiment-close" class="icon-button" type="button" aria-label="Close guide">×</button>
         </div>
+        <button type="button" id="tour-guide-start" class="quiet-button">Quick studio tour</button>
+        <section class="reed-lesson-invitation" aria-label="Practice with one cutting">
+          <p>Try leaning and bending a single reed in a practice bowl. Your own arrangement stays here.</p>
+          <button type="button" id="reed-lesson-start" class="quiet-button">Shape one reed</button>
+        </section>
         <ol class="craft-guide">
           <li><strong>Place.</strong> Drag the selected cutting onto the pins. Open Materials to choose another; choosing does not place it.</li>
-          <li><strong>Aim.</strong> Drag a branch to turn its continuation.</li>
+          <li><strong>Aim.</strong> Drag a branch to turn its continuation. To twist just one flower, leaf or seed disc on its stalk, tap that part in Shape, then open Edit.</li>
           <li><strong>Bend.</strong> <span data-guide-bend>Drag the pale point into a broad curve. The stem keeps its length.</span></li>
           <li><strong>Slide the base.</strong> Drag the base ring to slide the cutting across the pins.</li>
           <li><strong>Prune.</strong> Slide along a stem. The faded part will leave when you release. Press Escape, or switch tools, to cancel.</li>
@@ -736,7 +773,14 @@
         ></textarea>
       </section>
 
+      <dialog id="studio-tour" aria-labelledby="tour-title" aria-describedby="tour-page tour-path tour-text">
+        <header><span id="tour-page" class="eyebrow"></span><button id="tour-close" type="button">Close tour</button></header>
+        <h2 id="tour-title" tabindex="-1"></h2><p id="tour-path"></p><p id="tour-text"></p>
+        <nav aria-label="Tour steps"><button id="tour-back" type="button">Back</button><button id="tour-next" type="button">Next</button></nav>
+        <footer><button id="tour-practice" type="button">Try shaping a practice reed</button><small>A separate bowl. Your arrangement stays here.</small></footer>
+      </dialog>
       <div class="craft-feedback">
+      <button id="tour-start" type="button" aria-haspopup="dialog" hidden>New here? Quick tour</button>
       <p id="status" class="status-pill" data-testid="status" role="status" aria-live="polite" aria-atomic="true">
         Place a cutting.
       </p>

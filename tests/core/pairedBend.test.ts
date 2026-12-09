@@ -1,3 +1,4 @@
+import { createShortReed, createTallReed } from "../../src/core/reed.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createReed, createArchingTrailer, createNoddingFlowerV2, bendBranch, sampleBranch, previewPrune, applyPrune, validatePlantGraph } from "../../src/core/index.ts";
@@ -6,7 +7,7 @@ import { add, angleBetween, distance, subtract, vec3 } from "../../src/core/math
 import { StemPrevention } from "../../src/app/stemPrevention.ts";
 
 const base = vec3(0, .55, 0);
-for (const create of [createReed, createArchingTrailer]) {
+for (const create of [createReed, createShortReed, createTallReed, createArchingTrailer]) {
   test(create.name + ": two independent broad regions, including after trimming", () => {
     const graph = create("plant-1", 8278, base);
     const root = graph.branches.get(graph.rootBranchId)!;
@@ -16,7 +17,7 @@ for (const create of [createReed, createArchingTrailer]) {
       for (const station of [inner, outer]) {
         const ring = acquireRing(plant, b, station.distance, vec3(0, 0, 1))!;
         const start = sampleBranch(b, station.distance).position;
-        const target = add(start, create === createReed ? vec3(.65, .1, 0) : vec3(.05, .65, 0));
+        const target = add(start, create !== createArchingTrailer ? vec3(.65, .1, 0) : vec3(.05, .65, 0));
         const request = { branchId: b.id, stationDistance: station.distance, ring, target };
         assert.deepEqual(bendBranch(plant, { ...request, target: start }), plant);
         const moved = bendBranch(plant, request);

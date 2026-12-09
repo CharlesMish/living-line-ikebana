@@ -14,9 +14,9 @@ test("insertion bindings stay on one source card; palette choices cannot insert"
 
   const choiceIds = [...html.matchAll(/data-material-choice="([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(choiceIds, [
-    "flowering-branch", "reed", "arching-trailer", "foliage-fan",
+    "flowering-branch", "reed", "arching-trailer",
     "blossom-spray", "nodding-flower", "berry-twig", "fern-frond", "compact-flower",
-    "lobed-leaf", "broad-blade", "violet-sprig", "indigo-spire", "starry-pincushion", "silver-seed", "parasol-leaf", "lantern-spray", "single-flower", "bare-branch", "leafy-shoot", "flower-volume",
+    "lobed-leaf", "broad-blade", "violet-sprig", "indigo-spire", "starry-pincushion", "silver-seed", "parasol-leaf", "lantern-spray", "foliage-fan", "single-flower", "bare-branch", "leafy-shoot", "flower-volume",
   ]);
 
   const optionsBlock = html.slice(html.indexOf('id="material-options"'), html.indexOf("</nav>", html.indexOf('id="material-options"')));
@@ -53,10 +53,12 @@ test("material list overflow follows the scrollport edges", () => {
 });
 
 
-test("Single flower remains available with its source template under More cuttings", () => {
+test("Single flower and Foliage fan remain available with source cards under More cuttings", () => {
   const start = html.indexOf('<details id="material-more"');
   const more = html.slice(start, html.indexOf("</details>", start));
   assert.match(more, /data-material-choice="single-flower"/);
+  assert.match(more, /data-material-choice="foliage-fan"/);
+  assert.match(html, /id="material-template-foliage-fan"/);
   assert.match(html, /id="material-template-single-flower"/);
   for (const id of ["violet-sprig", "indigo-spire", "starry-pincushion"]) {
     assert.ok(html.indexOf(`data-material-choice="${id}"`) < start);

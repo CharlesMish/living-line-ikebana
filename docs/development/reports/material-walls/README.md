@@ -1,0 +1,7 @@
+# Three photographic walls
+
+Sage limewash is a pale green brushed wash; Clay plaster is warm and mottled, with short overlaps from a float; Dusk linen is a darker backdrop with broken threads and two shallow folds. All three keep their palette and existing IDs. Warm paper, Mist and Ink are still solid, so there remain flat light, cool and dark grounds. Mist hills and Garden shade retain their existing pixels. Transparent still hides the background, floor and perch.
+
+The colors are calculated once when a renderer switches to the material. There is one unlit, 256 × 256 RGBA texture per active renderer (256 KiB) and no new lights, world meshes or animation. Subtle contrast fades into the original color behind the bowl rather than outlining the round floor. Aspect correction and texture disposal use the scenic backdrop path. Both pickers paint the same surface in one canvas upload per swatch.
+
+Verification used matched 1600 × 1200 exports of the same Flowering branch, view, bench and lighting, rendered from the five-study baseline and this branch with software Chromium. The first linen looked like plaid at bowl scale; the final version uses irregular fibers instead of a periodic checker. The clay ridges were also softened after comparison. Flat Warm paper and Ink control exports were pixel-identical. Screenshot review did not test physical iPad performance, Safari or Pencil input. Older working scenes using Sage, Clay or Dusk now open with the new material on the same wall; a kept or exported photograph keeps its original pixels.

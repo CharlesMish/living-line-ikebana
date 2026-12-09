@@ -1,4 +1,6 @@
 import type { BendStationId, BendStationsMode } from "./bendStations.ts";
+import { bindReedStockCard } from "./reedStockCard.ts";
+import type { ReedSpecimen, ReedStock } from "../core/reed.ts";
 import type { CraftCue } from "./craftCues.ts";
 
 /** Idle card copy when tap-to-place is on. Builds without tap keep "drag to the pins". */
@@ -28,7 +30,11 @@ export interface UIState {
   canUndo: boolean;
   canRemove: boolean;
   selectedCuttingName: string | null;
+  twistTargetName: string | null;
   selectedMaterialId: string;
+  reedStock: ReedStock;
+  nextStockOrdinal: number;
+  nextMixedReed: ReedSpecimen;
   bendVariant: BendVariant;
   bendStationsMode: BendStationsMode;
   pairedBend: boolean;
@@ -62,6 +68,7 @@ export type UICommand =
   | { kind: "set-more-menu"; open: boolean }
   | { kind: "undo-edit" }
   | { kind: "remove-cutting" }
+  | { kind: "twist-organ"; direction: "left" | "right" }
   | { kind: "turn-cutting"; direction: "left" | "right" }
   | { kind: "select-material"; materialId: string }
   | { kind: "set-bend-variant"; bendVariant: BendVariant }
@@ -74,6 +81,7 @@ export type UICommand =
       clientX: number;
       clientY: number;
     }
+  | { kind: "choose-reed-stock"; stock: ReedStock }
   | { kind: "activate-material"; materialId: string }
   | {
       kind: "arm-material-pointer";
@@ -144,7 +152,11 @@ const DEFAULT_STATE: UIState = {
   canUndo: false,
   canRemove: false,
   selectedCuttingName: null,
+  twistTargetName: null,
   selectedMaterialId: "flowering-branch",
+  reedStock: "mixed",
+  nextStockOrdinal: 1,
+  nextMixedReed: "short",
   bendVariant: "fixed-bead",
   bendStationsMode: "off",
   pairedBend: false,
@@ -254,6 +266,10 @@ export function createUIBindings(options: CreateUIBindingsOptions = {}): UIBindi
   const editOptions = requireElement<HTMLElement>(root, "#edit-options");
   const undoEdit = requireElement<HTMLButtonElement>(root, "#undo-edit");
   const removeCutting = requireElement<HTMLButtonElement>(root, "#remove-cutting");
+  const twistLeft = requireElement<HTMLButtonElement>(root, "#twist-organ-left");
+  const twistRight = requireElement<HTMLButtonElement>(root, "#twist-organ-right");
+  const twistLabel = requireElement<HTMLElement>(root, "#twist-organ-label");
+  const twistActions = requireElement<HTMLElement>(root, "#twist-organ-actions");
   const turnLeft = requireElement<HTMLButtonElement>(root, "#turn-cutting-left");
   const turnRight = requireElement<HTMLButtonElement>(root, "#turn-cutting-right");
   const materialMenu = requireElement<HTMLElement>(root, ".material-menu");
@@ -302,7 +318,7 @@ export function createUIBindings(options: CreateUIBindingsOptions = {}): UIBindi
     if (command.kind !== "set-more-menu" && currentState.moreMenuOpen) {
       setState({ moreMenuOpen: false });
     }
-    if (command.kind !== "set-edit-menu" && command.kind !== "turn-cutting" && currentState.editMenuOpen) {
+    if (command.kind !== "set-edit-menu" && command.kind !== "turn-cutting" && command.kind !== "twist-organ" && currentState.editMenuOpen) {
       setState({ editMenuOpen: false });
       if (command.kind === "undo-edit" || command.kind === "remove-cutting") {
         editToggle.focus({ preventScroll: true });
@@ -380,6 +396,8 @@ export function createUIBindings(options: CreateUIBindingsOptions = {}): UIBindi
     if (pressed === last) materialOptions.scrollTop = materialOptions.scrollHeight;
   }
 
+  const syncReedStock = bindReedStockCard(root, sourceCard, controller.signal,
+    (stock, event) => emit({ kind: "choose-reed-stock", stock }, event));
   function render(): void {
     preventionToggle.setAttribute("aria-pressed", String(currentState.preventStemOverlaps));
     preventionToggle.textContent = `Prevent overlaps (study): ${currentState.preventStemOverlaps ? "on" : "off"}`;
@@ -396,6 +414,11 @@ export function createUIBindings(options: CreateUIBindingsOptions = {}): UIBindi
     undoEdit.disabled = !currentState.canUndo;
     removeCutting.disabled = !currentState.canRemove;
     turnLeft.disabled = turnRight.disabled = !currentState.canRemove;
+    const part = currentState.twistTargetName;
+    twistLabel.textContent = part ? `Twist ${part} on its stalk` : "Tap a flower, leaf or seed disc in Shape to twist it.";
+    twistLabel.hidden = currentState.posture !== "arrange" || currentState.tool !== "shape";
+    twistActions.hidden = !part || twistLabel.hidden;
+    twistLeft.disabled = twistRight.disabled = twistActions.hidden;
     requireElement<HTMLElement>(root, "#turn-cutting-selection").textContent = currentState.selectedCuttingName
       ? `${currentState.selectedCuttingName[0].toUpperCase()}${currentState.selectedCuttingName.slice(1)}` : "In Shape, tap a stem to select it.";
     requireElement<HTMLElement>(root, "#turn-cutting-note").textContent = currentState.posture === "step-back"
@@ -473,6 +496,8 @@ export function createUIBindings(options: CreateUIBindingsOptions = {}): UIBindi
     } else if (sourceCard.dataset.materialId !== currentState.selectedMaterialId && !currentState.trayDragging) {
       sourceCard.dataset.materialId = currentState.selectedMaterialId;
     }
+    syncReedStock(currentState.selectedMaterialId === "reed", currentState.reedStock, currentState.nextMixedReed, currentState.nextStockOrdinal,
+      currentState.trayEnabled, currentState.trayDragging);
     if (placeTap) {
       const ready = currentState.placeReady;
       const label = sourceCard.querySelector(".material-name")?.textContent?.trim() || "cutting";
@@ -581,6 +606,13 @@ export function createUIBindings(options: CreateUIBindingsOptions = {}): UIBindi
 
   removeCutting.addEventListener("click", (event) => {
     if (currentState.canRemove) emit({ kind: "remove-cutting" }, event);
+  }, listenerOptions);
+
+  twistLeft.addEventListener("click", (event) => {
+    if (!twistLeft.disabled) emit({ kind: "twist-organ", direction: "left" }, event);
+  }, listenerOptions);
+  twistRight.addEventListener("click", (event) => {
+    if (!twistRight.disabled) emit({ kind: "twist-organ", direction: "right" }, event);
   }, listenerOptions);
 
   turnLeft.addEventListener("click", (event) => {

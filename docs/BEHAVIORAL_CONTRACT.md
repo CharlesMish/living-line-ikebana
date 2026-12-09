@@ -7,6 +7,7 @@ An intentional contract change is allowed, but it must be named as an experiment
 ## 1. Canonical identity and determinism
 
 - The current graph uses `schemaVersion: 1`. The frozen `one-branch-v1` and earlier generators stay registered for saved work. For the version offered on a new insertion, see the [material catalog](../src/core/materialCatalog.ts) on the target branch; a registered version need not be the tray default. Loaded graphs retain their exact stored version, structure and copied response. Material choice never changes the global successful-seat ordinal. Historical named workbench profiles pin their original versions as well as their ordered material IDs.
+- Reed length is a source choice. Mixed cycles Short, Tall, Original from the last reed remaining in the committed bowl. Original is the untouched `reed-v1`; Short and Tall use `reed-short-v1` and `reed-tall-v1` for new stock only. These additional generators share one tray entry. Length changes interrupt pending placement without a save or ordinal change. The source profile, placement preview and committed shape derive from the same next seed. Existing or pruned cuttings never change when stock is chosen. See [Reed stock](development/REED_STOCK.md).
 - Successful seat ordinal `N`, starting at 1, reserves `plant-N` with seed `(7301 + N * 977) >>> 0`. Thus `plant-1` is seed `8278` and `plant-2` is seed `9255`.
 - A cancelled or invalid insertion does not advance `N`.
 - The pending ghost is the complete reserved graph, including branch continuations, petioles, pedicels, leaves, buds, and blooms. A valid release commits that graph at the exact valid previewed translation. It does not regenerate it.
@@ -439,6 +440,20 @@ This section is provisional: it documents diagnostic instrumentation, not a craf
   Testing tools for comparing bend variants and exporting telemetry. Hidden tools
   are inert and cannot dispatch variant/export commands from their controls. Explicit `?bend=touch`
   links and the test bridge remain available; help describes the active grammar.
+- The optional four-step studio tour opens from an empty bowl or the Guide. It does not seat a cutting or change a saved bowl. Its practice button opens the disposable reed lesson.
+- Photograph → Save offers the staged photograph or a transparent Scrapbook cutout with the same camera, finish, size and format. The cutout contains the bowl, water and plants; preparing it leaves the stage intact.
+- **Shape one reed** is an opt-in practice bowl opened from the Guide. It starts
+  with one selected reed on the player's vessel and uses ordinary Aim, the two reed bend rings (or the explicitly selected study grammar), and Step Back/Orbit. Choose any prompt or leave at any time; there is no
+  score, required angle or cut. Switching prompts or leaving cancels a live grab.
+  Practice has its own in-memory coordinator and never saves an arrangement,
+  Garden entry, seat ordinal, lesson progress or acquisition telemetry. Return
+  restores the same working coordinator, Undo, camera, selection and controls.
+  Reload opens the last saved working bowl by the normal startup path.
+  With the bend-stations study active, the Bend prompt can move the pale point
+  to Lower, Middle or Upper. Reset reed replaces only the practice specimen with
+  the same straight stock and front camera. Neither action writes to the working
+  document. The explicit study link `?experiment=bend-stations#practice-bend`
+  enters that prompt once, consuming the fragment so a reload returns to work.
 - The optional Line and water study is a native disclosure in the help panel.
   Opening/closing it changes no graph, camera, saved data, inventory or ordinal.
   Opening the containing guide cancels an active gesture through the existing
@@ -541,7 +556,15 @@ The studio-craft presentation expansion adds stable Chalk/Iron color IDs, Satin/
 
 The same presentation pass adds a stable `plinth` perch ID and refines the existing stone and bench draws. Perches retain the exact vessel contact height and never move plants or planting targets. Previously kept stone/bench scenes receive the refined draw; their already-saved cover pixels are not rewritten. Each perch owns and disposes its procedural resources. Transparent photos omit the floor and all perches.
 
+Clothbound books (`books`) is an additional saved perch. Its level top cover spans the footprints of all selected vessels, including both vessels of a pair. The books meet one another and the floor below the original ceramic contact height; choosing this perch never moves the camera, ceramic, planting beds or cuttings. Existing perch IDs and the default Ground are unchanged. Older readers that do not know the new ID refuse the scene rather than substituting a different perch.
+
 Photograph now separates **Prepare PNG** from explicit Download, supported file Share, and Open image. Preparation retains a visible PNG and does not claim that a device saved it. A scene/framing change, close/reopen, or graphics loss invalidates pending encoding; an earlier prepared image remains available while the dialog stays open and is labelled when its frame is older. Share starts directly from its explicit button, and cancellation never initiates a download. Composition guides are UI only and never enter PNGs, Garden covers or saved scenes. Keep remains an explicit Garden write; preparation and delivery do not save the working bowl. Studio lighting remains the original default; optional photographic light presets are stored as presentation metadata.
+
+The PNG defaults to a 1600-pixel long edge. Save also offers an explicit
+3200-pixel export of the same frame and finish; it does not change the preview
+camera, arrangement, or Garden cover. A device unable to allocate the chosen
+size must report failure, retain the previous prepared image, and offer the
+standard size rather than silently upscaling or substituting a smaller file.
 
 Photograph remembers one setup for the current working bowl while the page stays open. Closing, Escape, and Return to arranging retain only the photo backdrop, perch, lighting, all six frame choices, base camera, finish, grid and title. Reopening first cancels any live edit, then rebuilds from the latest committed plants, vessel and botanical tones; it never reinstates older plant geometry. The working-bowl identity survives ordinary edits, Undo and temporary Garden inspection. Only successful fresh-bowl/working-copy replacement advances it; a failed replacement leaves the draft intact. Read-only Garden photographs neither load nor replace this working draft. Reset photo setup explicitly resets to the current bowl's saved setting and view. Page reload discards the draft. None of these actions writes the working bowl or keeps a Garden entry automatically. Graphics loss retains the setup but requires a new renderer on reopen; prepared PNGs and pending encodes remain scoped to their original modal session.
 
@@ -617,10 +640,14 @@ changes: the `single-flower-v1` generator, fixture, frame, scale, 0.7 acquisitio
 envelope, supporting-pedicel station and direct-head tilt law remain unchanged.
 Its Natural / Warm rose / Soft lilac recipes retain their IDs and colors.
 
-Lobed leaf keeps its front shape, color variation and front vein buffers. Its
-reverse uses a quieter, paler material response and its own surface-following
-veins. This does not fill notch gaps or change the canonical leaf, attachment,
-picking law or botanical tone IDs.
+Lobed leaf retains the XY silhouette, color variation and petiole seam of its
+five-lobed blade. In the natural surface draw, those five primary veins rise
+together and their distal lobes recurve by different amounts. Violet sprig’s
+small divided leaves receive a shallower version; Starry pincushion keeps its
+previous surface. The reverse stays quieter and paler. On recurved blades,
+front and reverse vein ribbons follow each rendered facet; acquisition still
+uses the final surface and leaves all notch gaps empty. Canonical leaf, seed,
+attachment, botanical tones and the authored baseline draw are unchanged.
 
 Broad leaf has one persistent petiole/midrib branch and a derived continuous
 lamina. The lamina follows transported material frames through Aim and Bend.
@@ -659,6 +686,10 @@ schema, gesture, acquisition proxy or persistence law changes. See the
 
 `hills` (Mist hills) and `garden` (Garden shade) are additive, static painted photo backdrops. Their centre crop preserves aspect instead of stretching, and the same rendering path is used in preview, PNG, Garden covers and restored scenes. They add no world geometry, move no botanical material and alter no lighting. The existing floor/perch receives real scene shadows; the backdrop itself is unlit. Each renderer owns its procedural texture and releases it on replacement or close. Transparent omits it. All older backdrop IDs and default paper appearance remain unchanged; older readers reject unknown new IDs. See the [backdrop report](development/reports/photo-workflow/backdrops.md) for automated evidence and unrun GPU/phone checks.
 
+### Quiet material walls — November study
+
+Sage, Clay and Dusk retain their saved IDs and base colours. Their wall surfaces now depict brushed limewash, floated plaster and woven linen respectively in Arrange, Photograph and restored scenes. They share the same aspect-correct, unlit backdrop path as the two scenic choices. Swatches sample those very surfaces. Warm paper, Mist and Ink remain seamless flat grounds; Transparent, Garden covers already kept, underlying lights and shadows are unchanged. No extra control, world geometry, stored option or migration is required.
+
 ### Photograph camera and lighting — October 13 owner revision
 
 Photograph framing is evaluated from its chosen reference view on every change,
@@ -682,6 +713,26 @@ scene. It changes no plant, vessel, frame, background alpha or working gesture l
 Optional `photoLighting` is sceneVersion2 metadata: older strict readers refuse an
 unrecognized scene field rather than silently lose the choice. See the
 [camera and light report](development/reports/photo-workflow/camera-light.md).
+
+Photograph’s **Light from** choice leaves the three original presets exact unless
+a placement is selected. Left, Right and Behind use a lower key relative to the
+bowl's Front view; framing or orbiting never swings the lights. Colour, fill
+and the single shadow map are still the preset's. A non-default placement is
+optional sceneVersion2 `photoLightDirection` metadata. The photo draft, PNG,
+kept view, comparison and working copy agree, with no changes to the botanical
+graph or camera. Visit's shared room lighting is unchanged.
+
+### Near wall in Photograph
+
+**Near wall · cast shadows** moves the current studio surface just behind the
+bowl, perch and visible cuttings, facing Front. Its colour/paint remains the
+chosen backdrop. Only the existing key makes the shadow. **Low front** is an
+independent Light from position that lets the cast reach the wall; side and rear
+light can leave it blank. The wall never casts its own shadow. Painted scenery and
+Transparent disable and clear the option. Off is the historical draw. A kept near
+wall stores optional v2 `photoWallShadow: true`; old readers refuse it and
+existing documents are unchanged. Preview, PNG and kept-scene viewing use the
+same stage; Visit retains its own room. No cutting, seat or control point moves.
 
 ### Deliberate Photograph close-ups — October 14 owner revision
 
@@ -707,6 +758,9 @@ preview, changed preview bounds, blur, hiding the page, resize, graphics loss,
 panel switches and closing discard an unfinished detail press. Escape while
 choosing cancels that choice before closing the dialog. Selecting a detail does
 not save the working bowl or Garden, consume an ordinal, or change a plant.
+### Facing one attached part
+In Arrange / Shape, an ordinary release on a flower, organ-backed leaf, or silver-seed disc makes that exact part available in Edit. Twist left/right turns only that organ by 15° around the local tangent of its supporting stalk at its attachment. It changes the saved organ spin, never its location, the angle to its own stalk, another organ, branch points, material frames, or seat ordinal. Whole-cutting Turn and the existing single-flower Aim remain separate. The selection is temporary, scoped to its document, and never inferred from an adjacent stalk, a hover, or an interrupted press. A saved twist is one reversible named edit using prewrite-before-commit. A failed write preserves the graph and previous Undo. There is no additional save field or change to structural overlap protection.
+
 ### Violet cuttings — October 14 candidate
 
 `violet-sprig-v1` and `indigo-spire-v1` are additive durable generators. Their
@@ -775,8 +829,8 @@ untouched; the catalog only gains a final entry.
 - The stalk and the young stalk are ordinary Bend-eligible `trunk` and
   `lateral` records. The neck is a `petiole`: it aims and never bends. A press
   on the blade aims the neck by the existing surface-grip law, so it tilts the
-  blade about the stalk tip. There is no leaf-surface bending, axial roll,
-  per-rib edit or new handle.
+  blade about the stalk tip. Edit → Twist can roll the whole blade about the neck;
+  there is no leaf-surface bending, per-rib edit or new handle.
 - The young stalk attaches below the trunk's `0.62` minimum cut. A cut on the
   main stalk therefore removes the neck and open blade and always retains the
   furled leaf. A cut on the young stalk removes only the furled leaf. A cut on
@@ -788,3 +842,11 @@ untouched; the catalog only gains a final entry.
 - The material has no tone family; it resolves to Natural like reed and
   trailer, so saved scenes gain no key. A build without this generator refuses
   a backup that contains it, whole, by the existing import law.
+
+### Hanging flower stock
+
+New Lantern spray cuttings reserve `lantern-spray-v2`. The distal arm turns down past its crest; each of the same five independent pedicels leaves its node outward and ends near vertical. These lines are authored once by the deterministic generator. The pending graph, pick path, bends, cuts, reload, and working copy all use those same points. There is no real-time weight simulation. V1 remains registered for existing bowls, old work and backups; older builds cannot import new v2 material.
+
+For `nodding-flower-v2`, two editing joints divide one continuous flowering axis. In its natural drawing, rings on either side meet at the original continuation's stock radius; removal of a distal piece does not change the profile on the piece kept. This is a surface correction only: supports, radii in the save, flowers, hit paths, and v1 stay unchanged.
+
+New Nodding flower stock uses `nodding-flower-v3`: its original authored arc is sampled more closely around the crest. Tube rings, pick path and cuts still share canonical samples. Existing v2 arrangements and the historical Botanical refinements profile keep the older nine-segment neck; v1 is also retained. Older builds cannot open newly generated v3. The ordinary bend solver and default bead fraction are unchanged; the finer crest resolves touch nearer the neck’s root. Across six seeds and three displacements at the default bead, bloom movement differed by at most 0.007 world units from v2 (under 3%); touch bends at the steepest turn differed by up to 0.061, about 4% of neck length. This is automated comparison, not Pencil evidence.

@@ -1,11 +1,13 @@
+import { createWhitePineTuftGeometry } from "./whitePineTuftGeometry.ts";
 import { createStarryHeadGeometry } from "./starryHeadGeometry.ts";
 import { createLanternBellGeometry } from "./lanternGeometry.ts";
 
 import { createAuthoredFlowerCorollaGeometry, createAuthoredFlowerCalyxGeometry, createAuthoredFlowerFilamentGeometry } from "./authoredFlowerGeometry.ts";
 import { createSeedDiscGeometry, createSeedDiscRimGeometry } from "./seedDiscGeometry.ts";
 import { createParasolFurlGeometry } from "./parasolLeafGeometry.ts";
+import { blossomStamens, createBlossomFilaments, createClaspingCalyx } from "./blossomDetails.ts";
 import { createVioletFloretGeometry, createIndigoFloretGeometry } from "./violetBloomGeometry.ts";
-import { applyPhotoLighting, disposePhotoLighting, validatePhotoLighting, type PhotoLightRig, type PhotoLightingId } from "./photoLighting.ts";
+import { applyPhotoLighting, disposePhotoLighting, validatePhotoLighting, validatePhotoLightDirection, type PhotoLightRig, type PhotoLightingId, type PhotoLightDirection } from "./photoLighting.ts";
 import { isBroadBlade, updateBroadBladeGeometry, broadBladeSurfaceDistance } from "./broadBladeGeometry.ts";
 import { createOpenCupCorollaGeometry, createOpenCupCalyxGeometry, createOpenCupFilamentGeometry } from "./openCupGeometry.ts";
 import { PhotoGrade } from "./photoGrade.ts";
@@ -13,9 +15,11 @@ import { neutralPhotoAdjustments, type PhotoAdjustments } from "./photoAdjustmen
 import { createBellToneUpdater } from "./botanicalToneMaterials.ts";
 import { resolveBotanicalAppearance, validateBotanicalTones, type BotanicalAppearance, type BotanicalTones } from "./botanicalTones.ts";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
-import { createPhotoPerch, PHOTO_COLORS, type PhotoBackdrop, type PhotoPerch } from "./photoStage.ts";
+import { createPhotoPerch, MAX_PHOTO_EDGE, PHOTO_COLORS, type PhotoBackdrop, type PhotoPerch } from "./photoStage.ts";
+import { createPhotoShadowWall, shadowWallPlaneZ, supportsWallShadow } from "./photoShadowWall.ts";
 import { disposePhotoPerch } from "./perchSurfaces.ts";
-import { createAtmosphericBackdrop, fitAtmosphericBackdrop, isAtmosphericBackdrop, type AtmosphericBackdrop } from "./atmosphericBackdrops.ts";
+import { fitAtmosphericBackdrop } from "./atmosphericBackdrops.ts";
+import { createPaintedBackdrop, isPaintedBackdrop, type PaintedBackdrop } from "./materialBackdrops.ts";
 import { attachStemSurface, installStemSurface } from "./stemSurface.ts";
 import { pointDistances, stemShapes, tubeSkin } from "./stemShape.ts";
 import { ACCEPTED_SURFACE_DRAW, naturalizeLeaf, naturalizeSeedDisc, tintBloom, type SurfaceDraw } from "./organNaturalism.ts";
@@ -41,6 +45,7 @@ import { sampleMaterialFrame } from "../core/frames.ts";
 import type { Vec3 } from "../core/math.ts";
 import type { Branch, CutPlan, Organ, PlantGraph } from "../core/types.ts";
 import { bloomSurfaceProfile, botanicalSeed, createBellGeometry, createBerryGeometry, createBloomPetalGeometry, createCalyxGeometry, createLeafGeometry, createLeafVeinGeometry, tuftInstancePose, type FanLeafDraw, type LeafDrawOptions, type PinnateDraw } from "./botanicalGeometry.ts";
+import { cupPalmateLobes, seatedPalmateVeins } from "./palmateLobeRelief.ts";
 import { createLobedLeafReverseVeinGeometry } from "./lobedLeafGeometry.ts";
 import { installLobedLeafReverse, lobedLeafReverseVeinColor } from "./lobedLeafSurface.ts";
 import {
@@ -172,6 +177,7 @@ export interface ThreeStudioOptions {
   /** Photo appearance only; absent leaves the accepted renderer untouched. */
   photoAdjustments?: PhotoAdjustments;
   photoLighting?: PhotoLightingId;
+  photoLightDirection?: PhotoLightDirection;
   vesselProfile?: VesselProfile;
   vesselAppearance?: VesselAppearanceChoice;
   botanicalTones?: BotanicalTones;
@@ -421,7 +427,10 @@ export class ThreeStudio {
   private readonly options: Required<Pick<ThreeStudioOptions, "maxPixelRatio" | "debugHitTargets">>
     & Pick<ThreeStudioOptions, "onViewChange" | "pinnateDraw" | "fanLeafDraw" | "surfaceDraw" | "stageLens" | "onCanvasResize" | "photography" | "vesselProfile" | "vesselAppearance" | "placeCue">;
   private photoPerch: THREE.Group | null = null;
-  private atmosphericBackdrop: { id: AtmosphericBackdrop; texture: THREE.DataTexture } | null = null;
+  private shadowWall: ReturnType<typeof createPhotoShadowWall> | null = null;
+  private wallSupportRear = 0;
+  private wallBoundsDirty = false;
+  private paintedBackdrop: { id: PaintedBackdrop; texture: THREE.DataTexture } | null = null;
   private photoGrade?: PhotoGrade;
   private photoLightRig?: PhotoLightRig;
   private stemFibers = false;
@@ -495,7 +504,7 @@ export class ThreeStudio {
 
     if (!canvas) return;
     this.setPhotoAdjustments(options.photoAdjustments);
-    this.setPhotoLighting(options.photoLighting);
+    this.setPhotoLighting(options.photoLighting, options.photoLightDirection);
     this.setCanonicalView("front", false);
     this.resize();
     if (typeof ResizeObserver !== "undefined") {
@@ -1002,7 +1011,7 @@ export class ThreeStudio {
 
     let hitRadius: number;
     let exactHitGeometry: THREE.BufferGeometry | undefined;
-    if (organ.kind === "leaf") {
+    if (organ.kind === "leaf" && appearance.leaf.form !== "needle-tuft") {
       const draw: LeafDrawOptions = {
         pinnate: this.options.pinnateDraw,
         fanLeaf: graph.generatorVersion === "foliage-fan-v1"
@@ -1014,13 +1023,20 @@ export class ThreeStudio {
         bodyMaterial(appearance.leaf.color, appearance.leaf.roughness, true, next => next.leaf.color),
       );
       leaf.castShadow = !pending;
-      const vein = new THREE.Mesh(createLeafVeinGeometry(seed, appearance.leaf.form, draw), bodyMaterial(appearance.leaf.veinColor, 0.8, true, next => next.leaf.veinColor));
-      // Before the reverse veins and any exact hit copy, so both follow the bent lamina.
-      // Sphere-acquired leaves keep every curl inside their proxy; exact-surface
-      // leaves acquire whatever is drawn.
-      if (this.naturalSurfaces()) naturalizeLeaf([leaf.geometry, vein.geometry], seed, appearance.leaf.form,
+      // Violet carries the same divided blade at a smaller scale; Starry's
+      // foliage keeps its existing surface. The petioles do not move.
+      const natural = this.naturalSurfaces();
+      const relief = natural && graph.generatorVersion === "lobed-leaf-v1" ? 1
+        : natural && graph.generatorVersion === "violet-sprig-v1" ? .55 : 0;
+      const sourceVeins = relief ? undefined : createLeafVeinGeometry(seed, appearance.leaf.form, draw);
+      // Sphere-acquired leaves keep every curl inside their proxy; exact
+      // leaves are copied for picking only after the last surface edit.
+      if (natural) naturalizeLeaf(sourceVeins ? [leaf.geometry, sourceVeins] : [leaf.geometry], seed, appearance.leaf.form,
         appearance.leaf.surfacePicking ? undefined
           : { center: new THREE.Vector3(0, appearance.leaf.hitCenterY, 0), radius: appearance.leaf.hitRadius });
+      if (relief) cupPalmateLobes(leaf.geometry, seed, relief);
+      const fitted = relief ? seatedPalmateVeins(leaf.geometry, seed) : undefined;
+      const vein = new THREE.Mesh(fitted?.front ?? sourceVeins!, bodyMaterial(appearance.leaf.veinColor, 0.8, true, next => next.leaf.veinColor));
       group.add(leaf, vein);
       let reverseVein: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | undefined;
       if (appearance.leaf.form === "lobed") {
@@ -1029,7 +1045,7 @@ export class ThreeStudio {
         // Opposite culling keeps raised veins on their own face, including while
         // the leaf is translucent for a pending placement or doomed prune.
         vein.material.side = THREE.FrontSide;
-        reverseVein = new THREE.Mesh(createLobedLeafReverseVeinGeometry(seed, leaf.geometry),
+        reverseVein = new THREE.Mesh(fitted?.reverse ?? createLobedLeafReverseVeinGeometry(seed, leaf.geometry),
           bodyMaterial(lobedLeafReverseVeinColor(appearance.leaf.color, appearance.leaf.veinColor), 0.9, true,
             next => lobedLeafReverseVeinColor(next.leaf.color, next.leaf.veinColor)));
         reverseVein.material.side = THREE.BackSide;
@@ -1041,6 +1057,15 @@ export class ThreeStudio {
         exactHitGeometry = mergeGeometries([leaf.geometry, vein.geometry, ...(reverseVein ? [reverseVein.geometry] : [])])!;
       }
       hitRadius = appearance.leaf.hitRadius;
+    } else if (organ.kind === "leaf") {
+      const brush = new THREE.Mesh(createWhitePineTuftGeometry(seed),
+        bodyMaterial(appearance.leaf.color, appearance.leaf.roughness, true, next => next.leaf.color));
+      brush.castShadow = !pending;
+      group.add(brush);
+      // The gaps between needles stay empty; every real hit goes to the
+      // supporting shoot and whole pad, with no separately editable needles.
+      exactHitGeometry = brush.geometry.clone();
+      hitRadius = 0;
     } else if (organ.kind === "bloom") {
       const firstBloomChild = group.children.length;
       const bloom = appearance.bloom;
@@ -1071,10 +1096,9 @@ export class ThreeStudio {
         const corolla = new THREE.Mesh(violet ? createVioletFloretGeometry(seed) : createIndigoFloretGeometry(seed), petalMaterial);
         corolla.castShadow = !pending;
         group.add(corolla);
-        const calyx = new THREE.Mesh(new THREE.SphereGeometry(violet ? 0.063 : 0.057, 8, 6),
-          bodyMaterial(appearance.branchColors.pedicel, 0.88, false, next => next.branchColors.pedicel));
-        calyx.scale.set(1, violet ? 1 : 1.4, violet ? 0.6 : 1);
-        if (violet) calyx.position.z = -0.013; else calyx.position.y = -0.018;
+        const calyx = new THREE.Mesh(violet ? createClaspingCalyx(seed, "violet") : new THREE.SphereGeometry(.057, 8, 6),
+          bodyMaterial(appearance.branchColors.pedicel, 0.88, violet, next => next.branchColors.pedicel));
+        if (!violet) { calyx.scale.y = 1.4; calyx.position.y = -.018; }
         group.add(calyx);
         if (violet) {
           const eye = new THREE.Mesh(new THREE.SphereGeometry(0.039, 8, 6), bodyMaterial(0xd8bf7f, 0.83));
@@ -1144,7 +1168,8 @@ export class ThreeStudio {
         group.add(new THREE.Mesh(
           bloom.form === "compact-cup" || bloom.form === "spray-cup"
             ? createAuthoredFlowerCalyxGeometry(seed, bloom.form)
-            : bloom.form === "open-cup" ? createOpenCupCalyxGeometry(seed) : createCalyxGeometry(seed, bloom.form),
+            : bloom.form === "open-cup" ? createOpenCupCalyxGeometry(seed)
+            : bloom.form === "cupped" ? createClaspingCalyx(seed, "flowering") : createCalyxGeometry(seed, bloom.form),
           bodyMaterial(0x57734d, 0.82, !authored && bloom.form !== "open-cup"),
         ));
         const center = new THREE.Mesh(
@@ -1157,17 +1182,26 @@ export class ThreeStudio {
         if (bloom.form === "open-cup") {
           group.add(new THREE.Mesh(createOpenCupFilamentGeometry(), bodyMaterial(0xc49b56, 0.82)));
         }
-        if (authored) {
+        const loose = bloom.form === "spray-cup" || bloom.form === "cupped"
+          ? blossomStamens(seed, profile.antherCount, profile.antherRing, profile.antherZ) : undefined;
+        if (loose) {
+          group.add(new THREE.Mesh(createBlossomFilaments(loose), bodyMaterial(0xb79a63, 0.84)));
+        } else if (authored) {
           group.add(new THREE.Mesh(createAuthoredFlowerFilamentGeometry(), bodyMaterial(0xc4aa68, 0.84)));
         }
         // One instanced mesh adds a quiet ring of anthers, owned by this bloom.
         const anthers = new THREE.InstancedMesh(
-          new THREE.SphereGeometry(profile.antherRadius, 6, 4), bodyMaterial(0xe0bd72, 0.8), profile.antherCount,
+          new THREE.SphereGeometry(profile.antherRadius, 6, 4), bodyMaterial(loose ? 0xcaa565 : 0xe0bd72, 0.8), profile.antherCount,
         );
         const antherMatrix = new THREE.Matrix4();
         for (let index = 0; index < profile.antherCount; index += 1) {
           const angle = (index / profile.antherCount) * Math.PI * 2;
-          antherMatrix.makeTranslation(
+          if (loose) {
+            const stamen = loose[index];
+            antherMatrix.makeRotationZ(stamen.angle + Math.PI / 2);
+            antherMatrix.scale(new THREE.Vector3(.64, 1.12, .71).multiplyScalar(stamen.size));
+            antherMatrix.setPosition(stamen.tip);
+          } else antherMatrix.makeTranslation(
             Math.cos(angle) * profile.antherRing,
             Math.sin(angle) * profile.antherRing,
             profile.antherZ,
@@ -1516,6 +1550,7 @@ export class ThreeStudio {
   }
 
   upsertGraph(graph: PlantGraph, hints: GraphUpdateHints = {}) {
+    if (this.shadowWall) this.wallBoundsDirty = true;
     let visual = this.plants.get(graph.id);
     if (!visual) {
       visual = this.createPlantVisual(graph, false);
@@ -1648,6 +1683,7 @@ export class ThreeStudio {
 
   /** Comparison passes 1 so neither arrangement is fit or rescaled to its pane. */
   setBotanicalWorldScale(scale: number) {
+    if (this.shadowWall) this.wallBoundsDirty = true;
     if (!Number.isFinite(scale) || scale <= 0) return;
     this.botanicalRoot.scale.setScalar(scale);
     this.requestRender();
@@ -1658,6 +1694,7 @@ export class ThreeStudio {
   }
 
   removeGraph(plantId: string) {
+    if (this.shadowWall) this.wallBoundsDirty = true;
     const visual = this.plants.get(plantId);
     if (!visual) return;
     this.botanicalRoot.remove(visual.group);
@@ -2382,34 +2419,50 @@ export class ThreeStudio {
   }
 
   /** Session-only scene dressing. The vessel and all plants keep world coordinates. */
-  setPhotoStage(backdrop: PhotoBackdrop, perch: PhotoPerch) {
+  setPhotoStage(backdrop: PhotoBackdrop, perch: PhotoPerch, nearWall = false) {
+    this.clearPhotoShadowWall();
     const floor = this.scene.getObjectByName("studio-floor") as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
     if (this.photoPerch) { this.scene.remove(this.photoPerch); disposePhotoPerch(this.photoPerch); }
     const created = createPhotoPerch(backdrop === "transparent" ? "ground" : perch, this.getVesselPresentation().vessels); this.photoPerch = created.group;
     this.scene.add(created.group); created.group.visible = backdrop !== "transparent";
     floor.visible = backdrop !== "transparent"; floor.position.y = created.floorY;
-    if (this.atmosphericBackdrop && this.atmosphericBackdrop.id !== backdrop) {
-      this.atmosphericBackdrop.texture.dispose(); this.atmosphericBackdrop = null;
+    if (this.paintedBackdrop && this.paintedBackdrop.id !== backdrop) {
+      this.paintedBackdrop.texture.dispose(); this.paintedBackdrop = null;
     }
-    if (isAtmosphericBackdrop(backdrop) && !this.atmosphericBackdrop) {
-      this.atmosphericBackdrop = { id: backdrop, texture: createAtmosphericBackdrop(backdrop) };
+    if (isPaintedBackdrop(backdrop) && !this.paintedBackdrop) {
+      this.paintedBackdrop = { id: backdrop, texture: createPaintedBackdrop(backdrop) };
     }
     if (backdrop === "transparent") {
       this.scene.background = null; this.scene.fog = null; this.renderer?.setClearColor(0x000000, 0);
     } else {
       const colors = PHOTO_COLORS[backdrop];
-      this.scene.background = this.atmosphericBackdrop?.texture ?? new THREE.Color(colors.wall);
+      this.scene.background = this.paintedBackdrop?.texture ?? new THREE.Color(colors.wall);
       this.scene.fog = new THREE.Fog(colors.wall, 13, 27);
+      if (nearWall && supportsWallShadow(backdrop)) {
+        this.shadowWall = createPhotoShadowWall(colors.wall, this.paintedBackdrop?.texture);
+        const rear = this.getVesselPresentation().vessels.map(support => support.footprintXZ.minZ);
+        const perchBounds = new THREE.Box3().setFromObject(created.group);
+        this.wallSupportRear = Math.min(...rear, perchBounds.min.z);
+        this.shadowWall.position.y = created.floorY;
+        this.wallBoundsDirty = true; this.scene.add(this.shadowWall);
+      }
       floor.material.color.setHex(colors.floor); this.renderer?.setClearColor(colors.wall, 1);
     }
     this.requestRender();
   }
 
+  private clearPhotoShadowWall() {
+    if (!this.shadowWall) return;
+    this.shadowWall.removeFromParent();
+    this.shadowWall.geometry.dispose(); this.shadowWall.material.dispose();
+    this.shadowWall = null; this.wallBoundsDirty = false;
+  }
+
   /** Saved photographic appearance. Reuses the existing owned light rig; graph,
    * stage/background alpha, tone mapping and camera are unaffected. */
-  setPhotoLighting(value?: PhotoLightingId) {
-    const preset = validatePhotoLighting(value);
-    if (this.photoLightRig) applyPhotoLighting(this.photoLightRig, preset);
+  setPhotoLighting(value?: PhotoLightingId, placement?: PhotoLightDirection) {
+    const preset = validatePhotoLighting(value), direction = validatePhotoLightDirection(placement);
+    if (this.photoLightRig) applyPhotoLighting(this.photoLightRig, preset, direction);
     this.requestRender();
   }
 
@@ -2429,22 +2482,45 @@ export class ThreeStudio {
 
   /** Exact photo pixels, independent of device DPR. Copy immediately before
    * restoring the preview renderer/projection, including on export failure. */
-  capturePhotoFrame(width: number, height: number): HTMLCanvasElement {
+  capturePhotoFrame(width: number, height: number, cutout = false): HTMLCanvasElement {
     if (!this.canvas || !this.renderer || !this.options.photography || !Number.isInteger(width) || !Number.isInteger(height)
-      || width < 1 || height < 1 || width > 2048 || height > 2048) throw new Error("Invalid photo size.");
-    if (this.renderer.getContext().isContextLost()) throw new Error("Graphics are unavailable. Close Photograph and reopen it.");
+      || width < 1 || height < 1 || width > MAX_PHOTO_EDGE || height > MAX_PHOTO_EDGE) throw new Error("Invalid photo size.");
+    const gl = this.renderer.getContext();
+    if (gl.isContextLost()) throw new Error("Graphics are unavailable. Close Photograph and reopen it.");
+    const viewport = gl.getParameter(gl.MAX_VIEWPORT_DIMS) as Int32Array;
+    const edge = Math.min(gl.getParameter(gl.MAX_RENDERBUFFER_SIZE), gl.getParameter(gl.MAX_TEXTURE_SIZE));
+    if (Math.max(width, height) > edge || width > viewport[0] || height > viewport[1]) throw new Error("This image exceeds the graphics limit of this device.");
     const size = this.renderer.getSize(new THREE.Vector2());
     const ratio = this.renderer.getPixelRatio(); const aspect = this.camera.aspect;
     const projection = this.camera.projectionMatrix.clone();
     const inverse = this.camera.projectionMatrixInverse.clone();
+    // Temporarily remove scene dressing from this exposure only. Retain the
+    // actual objects, so textured walls, illumination, and framing restore exactly.
+    const dressing = cutout ? [this.scene.getObjectByName("studio-floor"), this.photoPerch, this.shadowWall]
+      .flatMap(object => object ? [{ object, visible: object.visible }] : []) : [];
+    const background = cutout ? { color: this.renderer.getClearColor(new THREE.Color()), alpha: this.renderer.getClearAlpha(),
+      background: this.scene.background, fog: this.scene.fog } : null;
     try {
-      this.renderer.setPixelRatio(1); this.renderer.setSize(width, height, false);
+      if (background) {
+        for (const { object } of dressing) object.visible = false;
+        this.scene.background = null; this.scene.fog = null; this.renderer.setClearColor(0, 0);
+      }
+      // Change DPR and dimensions together. Restoring 2×/3× DPR while the
+      // print dimensions were still active could allocate an enormous buffer.
+      this.renderer.setDrawingBufferSize(width, height, 1);
+      if (gl.drawingBufferWidth !== width || gl.drawingBufferHeight !== height) throw new Error("This device could not allocate the requested image.");
       this.camera.aspect = width / height; this.camera.updateProjectionMatrix(); this.renderNow();
+      if (gl.isContextLost()) throw new Error("Graphics are unavailable. Close Photograph and reopen it.");
       const output = document.createElement("canvas"); output.width = width; output.height = height;
       const context = output.getContext("2d"); if (!context) throw new Error("This browser cannot prepare a photo.");
       context.drawImage(this.canvas, 0, 0); return output;
     } finally {
-      this.renderer.setPixelRatio(ratio); this.renderer.setSize(size.x, size.y, false);
+      if (background) {
+        for (const { object, visible } of dressing) object.visible = visible;
+        this.scene.background = background.background; this.scene.fog = background.fog;
+        this.renderer.setClearColor(background.color, background.alpha);
+      }
+      this.renderer.setDrawingBufferSize(size.x, size.y, ratio);
       this.camera.aspect = aspect; this.camera.projectionMatrix.copy(projection); this.camera.projectionMatrixInverse.copy(inverse);
       this.renderNow();
     }
@@ -2515,7 +2591,11 @@ export class ThreeStudio {
       this.scene.fog.far = fog.far;
     }
     this.stemOverlaps?.update(this.camera, this.canvas!.getBoundingClientRect().height);
-    if (this.atmosphericBackdrop) fitAtmosphericBackdrop(this.atmosphericBackdrop.texture, this.camera.aspect);
+    if (this.shadowWall && this.wallBoundsDirty) {
+      this.shadowWall.position.z = shadowWallPlaneZ(this.wallSupportRear, this.botanicalRoot);
+      this.wallBoundsDirty = false;
+    }
+    if (this.paintedBackdrop) fitAtmosphericBackdrop(this.paintedBackdrop.texture, this.camera.aspect);
     this.renderer.render(this.scene, this.camera);
     this.photoGrade?.apply(this.renderer);
   }
@@ -2610,9 +2690,10 @@ export class ThreeStudio {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
     this.photoGrade?.dispose();
+    this.clearPhotoShadowWall();
     if (this.photoLightRig) disposePhotoLighting(this.photoLightRig);
-    if (this.atmosphericBackdrop) {
-      this.atmosphericBackdrop.texture.dispose(); this.atmosphericBackdrop = null; this.scene.background = null;
+    if (this.paintedBackdrop) {
+      this.paintedBackdrop.texture.dispose(); this.paintedBackdrop = null; this.scene.background = null;
     }
     this.vesselGrain?.dispose();
     for (const textures of this.vesselFinishTextures?.values() ?? []) textures.dispose();

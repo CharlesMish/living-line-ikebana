@@ -61,7 +61,7 @@ test("petal bell remains one finite, thin shell within the unchanged nodding hit
       const mouth = Array.from({ length: 40 }, (_, column) => positions.getY(12 * 40 * 2 + column * 2));
       const peaks = mouth.filter((y, i) => y > mouth[(i + 39) % 40] && y > mouth[(i + 1) % 40]);
       assert.equal(peaks.length, 5);
-      assert.ok(Math.max(...mouth) - Math.min(...mouth) > .08);
+      assert.ok(Math.max(...mouth) - Math.min(...mouth) > .102);
       for (let column = 0; column < 40; column++) {
         a.fromBufferAttribute(positions, 12 * 40 * 2 + column * 2);
         b.fromBufferAttribute(positions, 12 * 40 * 2 + column * 2 + 1);

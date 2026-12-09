@@ -22,6 +22,7 @@ import { checkVioletCuttings } from "./violet-cuttings.mjs";
 import { checkFlowerCraft } from "./flower-craft.mjs";
 import { checkGardenVisit } from "./garden-visit.mjs";
 import { checkSilverSeedAnatomy } from "./silver-seed-anatomy.mjs";
+import { checkTourCutout } from "./studio-tour-cutout.mjs";
 import { checkRenderingEfficiency } from "./render-efficiency.mjs";
 import { checkPairedBend } from "./paired-bend.mjs";
 
@@ -351,6 +352,8 @@ try {
   browser = await chromium.launch({ headless: true, args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
   record.browser = browser.version();
   for (const config of cases) await exercise(config);
+  const tourURL = new URL(baseURL); tourURL.searchParams.set("test", "1");
+  record.studioTourCutout = await checkTourCutout({ browser, baseURL: tourURL.href });
   record.pairedBend = await checkPairedBend({ browser, baseURL });
   record.renderingEfficiency = await checkRenderingEfficiency({ browser, baseURL, output });
   record.violetCuttings = await checkVioletCuttings({ browser, baseURL, output });

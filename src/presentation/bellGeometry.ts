@@ -39,13 +39,13 @@ export function createPetalBellGeometry(seed: number, palette: { petal: number; 
         y = -.052 * (1 - u);
       } else {
         // The throat fills out before the mouth, avoiding a straight cone.
-        // At the rim, five shallow clefts separate the rounded petal ends.
+        // At the rim, five clefts free the rounded tips while the lower bell stays fused.
         const flare = smooth((body - .72) / .28);
-        const folds = .009 * fold * Math.sin(Math.PI * body);
+        const folds = .012 * fold * Math.sin(Math.PI * body);
         radius = .034 + .205 * Math.sin(Math.min(body / .65, 1) * Math.PI / 2)
-          + flare * (.028 + .048 * tip) + folds;
-        y = .6 * body + Math.pow(body, 7) * (-.068 + .092 * tip)
-          + .003 * Math.sin(theta * 2 + phase) * body * body;
+          + flare * (.014 + .062 * tip) + folds;
+        y = .6 * body + Math.pow(body, 5.5) * (-.099 + .122 * tip)
+          + .004 * Math.sin(theta * 2 + phase) * body * body;
       }
       // A quiet ridge highlights petal direction even when the opening faces
       // away. Fine lines vary the color buffer, without textures or meshes.

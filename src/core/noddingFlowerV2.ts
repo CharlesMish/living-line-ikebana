@@ -7,6 +7,7 @@ import { SCHEMA_VERSION, type PlantGraph } from "./types.ts";
 
 export const NODDING_FLOWER_V2_VERSION = "nodding-flower-v2" as const;
 
+export const NODDING_FLOWER_V3_VERSION = "nodding-flower-v3" as const;
 const NECK_SEGMENTS = 9;
 
 /**
@@ -58,10 +59,18 @@ const sampleAuthoredArc = (
  * Generic, not a species. Randomness is consumed only during construction.
  */
 export function createNoddingFlowerV2(id: string, seed: number, base: Vec3): PlantGraph {
+  return generateNoddingFlower(id, seed, base, false);
+}
+
+export function createNoddingFlowerV3(id: string, seed: number, base: Vec3): PlantGraph {
+  return generateNoddingFlower(id, seed, base, true);
+}
+
+function generateNoddingFlower(id: string, seed: number, base: Vec3, refinedCrest: boolean): PlantGraph {
   const random = new Mulberry32(seed);
   const graph: PlantGraph = {
     schemaVersion: SCHEMA_VERSION,
-    generatorVersion: NODDING_FLOWER_V2_VERSION,
+    generatorVersion: refinedCrest ? NODDING_FLOWER_V3_VERSION : NODDING_FLOWER_V2_VERSION,
     id,
     seed: seed >>> 0,
     rootBranchId: `${id}:stem`,
@@ -138,18 +147,21 @@ export function createNoddingFlowerV2(id: string, seed: number, base: Vec3): Pla
   crest.y = neckAnchor.position.y + 0.16;
   const drop = normalize(vec3(outward.x * 0.42, -0.78, outward.z * 1.05));
   const tip = add(crest, scale(drop, neckDrop));
+  const controls: [Vec3, Vec3, Vec3, Vec3] = [neckAnchor.position, add(neckAnchor.position, rise), crest, tip];
+  // In v2 almost the entire crown was carried by two ~43-degree corners.
+  // Resolve the same cubic at its tight turn, then return to v2 stations on
+  // the long descent. Canonical points, collision, and clipping all agree.
+  const neckPoints = refinedCrest
+    ? sampleAuthoredArc(controls, NECK_SEGMENTS * 8).filter((_, i) =>
+      i <= 24 || (i <= 32 ? i % 2 === 0 : i <= 40 ? i % 4 === 0 : i % 8 === 0))
+    : sampleAuthoredArc(controls, NECK_SEGMENTS);
   const neck = addBranch(graph, {
     id: `${id}:neck`,
     label: "arching upper stem",
     kind: "lateral",
     parentId: stem.id,
     parentDistance: neckDistance,
-    points: sampleAuthoredArc([
-      neckAnchor.position,
-      add(neckAnchor.position, rise),
-      crest,
-      tip,
-    ], NECK_SEGMENTS),
+    points: neckPoints,
     radius: 0.022,
     stiffness: NODDING_FLOWER_V2_RESPONSE.upperStem,
   });

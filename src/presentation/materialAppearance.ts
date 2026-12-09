@@ -8,7 +8,7 @@ export interface MaterialAppearance {
   readonly branchColors: Readonly<Record<BranchKind, number>>;
   readonly stemRoughness: number;
   readonly leaf: Readonly<{
-    form: LeafForm; color: number; veinColor: number; roughness: number;
+    form: LeafForm | "needle-tuft"; color: number; veinColor: number; roughness: number;
     hitRadius: number; hitCenterY: number;
     /** Use only the exact visible surfaces for deeply notched new blades. */
     surfacePicking?: boolean;
@@ -230,8 +230,20 @@ const lanternSpray: MaterialAppearance = Object.freeze({
     hitRadius: 0.56, hitCenterY: 0.5 }),
   bloom: Object.freeze({ form: "lantern", color: 0xe68a2e, roughness: 0.74, hitRadius: 0.36, hitCenterY: 0.20 }),
 });
+const petalBellFlower = Object.freeze({
+  ...noddingFlower,
+  bloom: Object.freeze({ ...noddingFlower.bloom, color: 0x9aaac6, collarColor: 0x5d7450 }),
+});
 const appearances: Readonly<Record<string, MaterialAppearance>> = Object.freeze({
   "one-branch-v1": flowering,
+  "japanese-white-pine-v1": Object.freeze({
+    branchColors: Object.freeze({ trunk: 0x645342, lateral: 0x78644f,
+      twig: 0x78644f, pedicel: 0x796d56, petiole: 0x796d56 }),
+    stemRoughness: 0.94,
+    leaf: Object.freeze({ form: "needle-tuft", color: 0x688e78, veinColor: 0x8ca997, roughness: 0.78,
+      hitRadius: 0, hitCenterY: 0, surfacePicking: true }),
+    bloom: flowering.bloom,
+  }),
   "leafy-shoot-v1": leafy,
   "lobed-leaf-v1": lobedLeaf,
   "violet-sprig-v1": violetSprig,
@@ -241,9 +253,12 @@ const appearances: Readonly<Record<string, MaterialAppearance>> = Object.freeze(
   "silver-seed-v1": silverSeed,
   "parasol-leaf-v1": parasolLeaf,
   "lantern-spray-v1": lanternSpray,
+  "lantern-spray-v2": lanternSpray,
   "bare-branch-v1": bare,
   "single-flower-v1": singleFlower,
   "reed-v1": reed,
+  "reed-short-v1": reed,
+  "reed-tall-v1": reed,
   "broad-blade-v1": Object.freeze({ ...leafy,
     branchColors: Object.freeze({ trunk: 0x63804c, lateral: 0x63804c, twig: 0x63804c, pedicel: 0x63804c, petiole: 0x63804c }),
     leaf: Object.freeze({ ...leafy.leaf, color: 0x426d45, roughness: 0.59 }),
@@ -258,10 +273,8 @@ const appearances: Readonly<Record<string, MaterialAppearance>> = Object.freeze(
   "fern-frond-v1": fernFrond,
   "fern-frond-v2": fernFrond,
   "blossom-spray-v2": blossomSpray,
-  "nodding-flower-v2": Object.freeze({
-    ...noddingFlower,
-    bloom: Object.freeze({ ...noddingFlower.bloom, color: 0x9aaac6, collarColor: 0x5d7450 }),
-  }),
+  "nodding-flower-v2": petalBellFlower,
+  "nodding-flower-v3": petalBellFlower,
 });
 export function getMaterialAppearance(generatorVersion: string): MaterialAppearance {
   const appearance = appearances[generatorVersion];

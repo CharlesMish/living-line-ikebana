@@ -95,9 +95,15 @@ test("independent studios do not share mutable grade textures or recipes", () =>
 test("production render and capture share the grade path and capture restores renderer and projection on failure", () => {
   const camera = new THREE.PerspectiveCamera(44,4/3,.1,80), scene=new THREE.Scene(), calls: string[]=[];
   let size=new THREE.Vector2(640,480), ratio=1.5;
-  const renderer = { render() { calls.push("scene"); }, getContext:()=>({isContextLost:()=>false}),
+  let limit = 8192, clipped = false;
+  const gl = { isContextLost:()=>false, MAX_VIEWPORT_DIMS:1, MAX_RENDERBUFFER_SIZE:2, MAX_TEXTURE_SIZE:3,
+    getParameter:(key:number)=>key===1?[8192,8192]:limit,
+    get drawingBufferWidth(){return clipped ? 1 : size.x;}, get drawingBufferHeight(){return size.y;},
+  };
+  const allocations: number[][] = [];
+  const renderer = { render() { calls.push("scene"); }, getContext:()=>gl,
     getSize:(v:THREE.Vector2)=>v.copy(size), getPixelRatio:()=>ratio,
-    setPixelRatio:(v:number)=>{ratio=v;}, setSize:(w:number,h:number)=>{size.set(w,h);},
+    setDrawingBufferSize:(w:number,h:number,r:number)=>{ratio=r;size.set(w,h);allocations.push([w,h,r]);},
   };
   const studio = Object.assign(Object.create(ThreeStudio.prototype), {
     options:{photography:true}, disposed:false, renderer, scene,camera, cameraTarget:new THREE.Vector3(),
@@ -110,6 +116,11 @@ test("production render and capture share the grade path and capture restores re
     studio.renderNow(); assert.deepEqual(calls,["scene","grade:640x480"]); calls.length=0;
     assert.throws(()=>studio.capturePhotoFrame(1600,1200),/capture failure/);
     assert.deepEqual(calls,["scene","grade:1600x1200","copy","scene","grade:640x480"]);
+    assert.deepEqual(allocations,[[1600,1200,1],[640,480,1.5]], "native preview DPR is never applied to print dimensions");
+    limit=2048;assert.throws(()=>studio.capturePhotoFrame(3200,2400),/graphics limit/);
+    assert.equal(allocations.length,2, "hardware refusal before resizing");
+    limit=8192;clipped=true;assert.throws(()=>studio.capturePhotoFrame(2400,3200),/could not allocate/);
+    assert.deepEqual(allocations.slice(2),[[2400,3200,1],[640,480,1.5]], "clamped allocation rejected and preview restored");
     assert.equal(ratio,1.5); assert.deepEqual(size,new THREE.Vector2(640,480));assert.equal(camera.aspect,4/3);assert.deepEqual(camera.projectionMatrix,projection);
   } finally { if(original)Object.defineProperty(globalThis,"document",original);else Reflect.deleteProperty(globalThis,"document"); }
 });

@@ -1,10 +1,11 @@
+import { supportsWallShadow } from "../presentation/photoShadowWall.ts";
 import { NEUTRAL_PHOTO_ADJUSTMENTS, PHOTO_ADJUSTMENT_CONTROLS, neutralPhotoAdjustments, validatePhotoAdjustments, type PhotoAdjustments } from "../presentation/photoAdjustments.ts";
-import { DEFAULT_SCENE, sceneProfile, validateScene, withPhotoAdjustments, withPhotoLighting, type SceneSettings } from "./scene.ts";
+import { DEFAULT_SCENE, sceneProfile, withPhotoAdjustments, withPhotoLighting, withPhotoWallShadow, type SceneSettings } from "./scene.ts";
 import { fromCanonicalPlantGraph } from "../core/index.ts";
 import { STUDIO_VERTICAL_FOV, ThreeStudio, type CanonicalView, type StudioCameraPose } from "../presentation/ThreeStudio.ts";
 import { detailPhotoFraming, PHOTO_FRAMING_CONTROLS, type PhotoFraming } from "../presentation/photoFraming.ts";
-import { PHOTO_LIGHTING, validatePhotoLighting, type PhotoLightingId } from "../presentation/photoLighting.ts";
-import { framePhotoCamera, PHOTO_SIZES, PHOTO_BACKDROPS, PHOTO_PERCHES, type PhotoBackdrop, type PhotoPerch, type PhotoFormat } from "../presentation/photoStage.ts";
+import { PHOTO_LIGHTING, PHOTO_LIGHT_DIRECTIONS, validatePhotoLighting, validatePhotoLightDirection, type PhotoLightingId } from "../presentation/photoLighting.ts";
+import { framePhotoCamera, photoExportDimensions, type PhotoExportSize, PHOTO_SIZES, PHOTO_BACKDROPS, PHOTO_PERCHES, type PhotoBackdrop, type PhotoPerch, type PhotoFormat } from "../presentation/photoStage.ts";
 import { validateArrangement, type ArrangementSnapshot } from "./garden.ts";
 import { PhotoDraftMemory, type PhotoDraft, type PhotoDraftContext } from "./photoDraft.ts";
 import { PhotoExport, photoShareData, sharePhoto, type PreparedPhoto } from "./photoExport.ts";
@@ -24,7 +25,7 @@ type PhotoStudioFactory = (canvas: HTMLCanvasElement, scene: SceneSettings) => P
 const PHOTO_PANELS = ["scene", "frame", "finish", "save"] as const;
 type PhotoPanel = typeof PHOTO_PANELS[number];
 
-const createPhotoStudio: PhotoStudioFactory = (canvas, scene) => new ThreeStudio(canvas, { photography: true, maxPixelRatio: 1.5, vesselProfile: sceneProfile(scene), vesselAppearance: scene, photoAdjustments: scene.photoAdjustments, photoLighting: scene.photoLighting, botanicalTones: scene.botanicalTones });
+const createPhotoStudio: PhotoStudioFactory = (canvas, scene) => new ThreeStudio(canvas, { photography: true, maxPixelRatio: 1.5, vesselProfile: sceneProfile(scene), vesselAppearance: scene, photoAdjustments: scene.photoAdjustments, photoLighting: scene.photoLighting, photoLightDirection: scene.photoLightDirection, botanicalTones: scene.botanicalTones });
 
 /** Disposable presentation of a committed copy. Closing never touches the working coordinator. */
 export class Photograph {
@@ -73,6 +74,10 @@ export class Photograph {
         <div class="photo-backdrop-field"><p>Backdrop</p><select id="photo-backdrop" aria-label="Backdrop" hidden></select><div id="photo-backdrop-picker"></div></div>
         <label>Perch <select id="photo-perch"></select></label>
         <label>Lighting <select id="photo-lighting"></select></label><p id="photo-lighting-description" class="panel-note"></p>
+        <label>Light from <select id="photo-light-direction" aria-describedby="photo-direction-help"></select></label>
+        <p id="photo-direction-help" class="panel-note">Light directions are relative to the bowl’s Front view.</p>
+        <label class="photo-check"><input id="photo-wall-shadow" type="checkbox" aria-describedby="photo-wall-help"> Near wall · cast shadows</label>
+        <p id="photo-wall-help" class="panel-note"></p>
         <label class="photo-check"><input id="photo-fibers" type="checkbox"> Subtle stem fibers</label>
         </fieldset></section>
         <section id="photo-panel-frame" class="photo-panel" role="tabpanel" aria-labelledby="photo-tab-frame" tabindex="0" hidden>
@@ -97,8 +102,11 @@ export class Photograph {
         </fieldset></section>
         <section id="photo-panel-save" class="photo-panel" role="tabpanel" aria-labelledby="photo-tab-save" tabindex="0" hidden>
         <fieldset><legend>Save</legend>
+        <label>Export as <select id="photo-output" aria-describedby="photo-output-help"><option value="scene">Photograph · current scene</option><option value="cutout">Scrapbook cutout · transparent PNG</option></select></label>
+        <p id="photo-output-help" class="panel-note">Use the backdrop and perch shown in your preview.</p>
+        <label>PNG size <select id="photo-resolution" aria-describedby="photo-resolution-help"><option id="photo-standard" value="standard">Standard</option><option id="photo-large" value="large">Large</option></select></label>
         <button id="photo-export" class="photo-primary" type="button">Prepare PNG</button>
-        <p class="panel-note">Makes a full-size image you can save or share.</p>
+        <p id="photo-resolution-help" class="panel-note">Large gives you more detail for editing or printing. Garden keeps the same small cover.</p>
         <label>Garden title <input id="photo-name" type="text" maxlength="80" placeholder="A quiet afternoon"></label>
         <button id="photo-keep" type="button">Keep photo in Garden</button>
         <p class="panel-note">Garden keeps the scene and view with a small cover image.</p>
@@ -117,7 +125,7 @@ export class Photograph {
       <p id="photo-message" role="status" aria-live="polite" aria-atomic="true"></p>
       </div></div>`;
     root.append(this.dialog);
-    for (const [id, options] of [["photo-backdrop", PHOTO_BACKDROPS], ["photo-perch", PHOTO_PERCHES], ["photo-lighting", PHOTO_LIGHTING]] as const) {
+    for (const [id, options] of [["photo-backdrop", PHOTO_BACKDROPS], ["photo-perch", PHOTO_PERCHES], ["photo-lighting", PHOTO_LIGHTING], ["photo-light-direction", PHOTO_LIGHT_DIRECTIONS]] as const) {
       for (const { id: value, label } of options) {
         const option = document.createElement("option"); option.value = value; option.textContent = label;
         this.find<HTMLSelectElement>(id).append(option);
@@ -147,8 +155,14 @@ export class Photograph {
       this.message("Photo setup reset to the bowl’s current setting and view.");
     }, { signal });
     this.find("photo-backdrop").addEventListener("change", () => this.stage(), { signal });
+    this.find("photo-wall-shadow").addEventListener("change", () => this.stage(), { signal });
     this.find("photo-perch").addEventListener("change", () => this.stage(), { signal });
+    this.find("photo-light-direction").addEventListener("change", () => this.lighting(), { signal });
     this.find("photo-lighting").addEventListener("change", () => this.lighting(), { signal });
+    this.find("photo-resolution").addEventListener("change", () => {
+      this.changedFrame(); this.find("photo-size").textContent = this.sizeLabel();
+      if (this.imageExport.current) this.find("photo-result-note").textContent = "Your previous PNG is still available. Prepare a new PNG for the selected size.";
+    }, { signal });
     this.find("photo-format").addEventListener("change", () => this.format(), { signal });
     this.find("photo-view").addEventListener("change", () => {
       const view = this.value("photo-view");
@@ -199,6 +213,12 @@ export class Photograph {
       this.showingOriginal = !this.showingOriginal; this.finish(false);
     }, { signal });
     this.find("photo-reset").addEventListener("click", () => this.reset(), { signal });
+    this.find("photo-output").addEventListener("change", () => {
+      this.changedFrame();
+      this.find("photo-output-help").textContent = this.value("photo-output") === "cutout"
+        ? "Keep just the bowl and cuttings. The PNG below will show transparent space; your staged preview and Garden photo stay unchanged."
+        : "Use the backdrop and perch shown in your preview.";
+    }, { signal });
     this.find("photo-export").addEventListener("click", () => { void this.export(); }, { signal });
     this.find("photo-share").addEventListener("click", () => { void this.share(); }, { signal });
     this.find("photo-download").addEventListener("click", () => this.deliveryMessage(`Download requested. If no file appears, try ${this.shareData ? "Share image or " : ""}Open image.`), { signal });
@@ -228,6 +248,8 @@ export class Photograph {
     if (this.dialog.open) return;
     this.actions.pause(); this.snapshot = validateArrangement(this.actions.snapshot(), Infinity);
     this.root.querySelector<HTMLElement>("#more-options")!.hidden = true;
+    this.find<HTMLSelectElement>("photo-output").value = "scene";
+    this.find("photo-output-help").textContent = "Use the backdrop and perch shown in your preview.";
     this.dialog.showModal(); this.session++; this.showPanel(this.panel);
     this.graphicsReady = false; this.draftReady = false;
     this.find<HTMLButtonElement>("photo-export").disabled = true;
@@ -259,10 +281,12 @@ export class Photograph {
     for (const [id, value] of [["photo-backdrop", draft?.backdrop ?? scene.backdropId], ["photo-perch", draft?.perch ?? scene.perchId], ["photo-format", draft?.format ?? scene.photoFormat]]) this.find<HTMLSelectElement>(id).value = value;
     this.pose = structuredClone(draft?.pose ?? this.snapshot!.camera);
     this.find<HTMLSelectElement>("photo-view").value = draft?.view ?? "current";
+    this.find<HTMLInputElement>("photo-wall-shadow").checked = draft?.wallShadow ?? !!scene.photoWallShadow;
     this.find<HTMLInputElement>("photo-fibers").checked = draft?.fibers ?? scene.stemFibers;
     this.studio?.setStemFibers(this.find<HTMLInputElement>("photo-fibers").checked);
     for (const { id, neutral } of PHOTO_FRAMING_CONTROLS) this.find<HTMLInputElement>(`photo-${id}`).value = String(draft?.[id] ?? neutral);
     this.find<HTMLSelectElement>("photo-lighting").value = draft?.lighting ?? validatePhotoLighting(scene.photoLighting);
+    this.find<HTMLSelectElement>("photo-light-direction").value = draft?.lightDirection ?? validatePhotoLightDirection(scene.photoLightDirection);
     this.lighting();
     this.find<HTMLInputElement>("photo-grid-toggle").checked = draft?.grid ?? false;
     this.find("photo-grid").hidden = !(draft?.grid ?? false);
@@ -284,7 +308,9 @@ export class Photograph {
       pose: this.pose, view: this.value("photo-view") as PhotoDraft["view"],
       zoom: Number(this.value("photo-zoom")), horizontal: Number(this.value("photo-horizontal")), vertical: Number(this.value("photo-vertical")),
       yaw: Number(this.value("photo-yaw")), pitch: Number(this.value("photo-pitch")), roll: Number(this.value("photo-roll")),
+      wallShadow: this.find<HTMLInputElement>("photo-wall-shadow").checked,
       lighting: validatePhotoLighting(this.value("photo-lighting")),
+      lightDirection: validatePhotoLightDirection(this.value("photo-light-direction")),
       finish: this.currentFinish(), showingOriginal: this.showingOriginal,
       grid: this.find<HTMLInputElement>("photo-grid-toggle").checked,
       title: this.value("photo-name"),
@@ -292,7 +318,7 @@ export class Photograph {
   }
   private lighting() {
     const lighting = validatePhotoLighting(this.value("photo-lighting"));
-    this.changedFrame(); this.studio?.setPhotoLighting(lighting);
+    this.changedFrame(); this.studio?.setPhotoLighting(lighting, validatePhotoLightDirection(this.value("photo-light-direction")));
     this.find("photo-lighting-description").textContent = PHOTO_LIGHTING.find(item => item.id === lighting)!.description;
   }
   private stage() {
@@ -300,15 +326,25 @@ export class Photograph {
     const backdrop = this.value("photo-backdrop") as PhotoBackdrop;
     this.backdropPicker.update(backdrop);
     this.find<HTMLSelectElement>("photo-perch").disabled = backdrop === "transparent";
-    this.studio?.setPhotoStage(backdrop, this.value("photo-perch") as PhotoPerch);
+    const wall = this.find<HTMLInputElement>("photo-wall-shadow");
+    wall.disabled = !supportsWallShadow(backdrop);
+    if (wall.disabled) wall.checked = false;
+    this.find("photo-wall-help").textContent = wall.disabled ? "Choose a studio wall to catch a shadow."
+      : "Bring the backdrop up behind the bowl. Low front light casts the longest shadow onto it.";
+    this.studio?.setPhotoStage(backdrop, this.value("photo-perch") as PhotoPerch, wall.checked);
     this.find("photo-size").textContent = this.sizeLabel();
   }
+  private exportSize(): PhotoExportSize { return this.value("photo-resolution") === "large" ? "large" : "standard"; }
   private sizeLabel() {
-    const size = PHOTO_SIZES[this.value("photo-format") as PhotoFormat];
+    const size = photoExportDimensions(this.value("photo-format") as PhotoFormat, this.exportSize());
     return `${size.width} × ${size.height} PNG · ${this.value("photo-backdrop") === "transparent" ? "transparent background; perches omitted" : "opaque background"}`;
   }
   private format() {
     const size = PHOTO_SIZES[this.value("photo-format") as PhotoFormat];
+    for (const key of ["standard", "large"] as const) {
+      const {width, height} = photoExportDimensions(this.value("photo-format") as PhotoFormat, key);
+      this.find(`photo-${key}`).textContent = `${key === "large" ? "Large" : "Standard"} · ${width} × ${height}`;
+    }
     this.find("photo-canvas").parentElement!.style.aspectRatio = `${size.width} / ${size.height}`;
     this.find("photo-mat").style.setProperty("--photo-aspect", String(size.width / size.height));
     this.find("photo-size").textContent = this.sizeLabel();
@@ -372,23 +408,35 @@ export class Photograph {
     if (this.imageExport.current) this.find("photo-result-note").textContent = "This image uses your earlier frame. Prepare a new PNG to include the changes above.";
     if (wasPreparing) this.message("Frame changed. Prepare a new PNG when you are ready.");
   }
-  private capture() {
+  private capture(resolution: PhotoExportSize = "standard", cutout = false) {
     if (!this.studio || !this.graphicsReady) throw new Error("Close Photograph and reopen it before capturing.");
-    const size = PHOTO_SIZES[this.value("photo-format") as PhotoFormat];
-    return this.studio.capturePhotoFrame(size.width, size.height);
+    const size = photoExportDimensions(this.value("photo-format") as PhotoFormat, resolution);
+    return cutout ? this.studio.capturePhotoFrame(size.width, size.height, true) : this.studio.capturePhotoFrame(size.width, size.height);
   }
   private async export() {
     if (this.busy || !this.graphicsReady) return;
     this.busy = true; const session = this.session, revision = this.frameRevision;
     this.find<HTMLButtonElement>("photo-export").disabled = true;
     this.find("photo-export").textContent = "Preparing…";
-    this.message("Preparing the full-size PNG…");
+    const resolution = this.exportSize();
+    this.message(resolution === "large" ? "Preparing the large PNG…" : "Preparing the full-size PNG…");
     try {
-      const photo = await this.imageExport.prepare(this.capture());
+      const cutout = this.value("photo-output") === "cutout";
+      const pixels = this.capture(resolution, cutout);
+      // toBlob snapshots the canvas synchronously. Release our detached backing
+      // store while the browser encodes that snapshot, including stale requests.
+      const encoding = this.imageExport.prepare(pixels, cutout);
+      pixels.width = pixels.height = 0;
+      const photo = await encoding;
       if (!photo || session !== this.session || revision !== this.frameRevision || !this.dialog.open) return;
-      this.showPrepared(photo);
+      this.showPrepared(photo, cutout);
       this.message(`PNG ready in Save. Choose ${this.shareData ? "Download PNG, Share image, or Open image" : "Download PNG or Open image"}.`);
-    } catch (error) { if (session === this.session && revision === this.frameRevision) this.message(error instanceof Error ? error.message : String(error)); }
+    } catch (error) {
+      if (session === this.session && revision === this.frameRevision) {
+        const reason = error instanceof Error ? error.message : String(error);
+        this.message(resolution === "large" ? `${reason} For a smaller PNG, choose Standard and prepare again.` : reason);
+      }
+    }
     finally {
       if (session === this.session && revision === this.frameRevision) {
         this.busy = false; this.find<HTMLButtonElement>("photo-export").disabled = !this.graphicsReady;
@@ -396,12 +444,13 @@ export class Photograph {
       }
     }
   }
-  private showPrepared(photo: PreparedPhoto) {
+  private showPrepared(photo: PreparedPhoto, cutout: boolean) {
     this.showPanel("save");
     this.find("photo-result").hidden = false;
     this.find<HTMLImageElement>("photo-result-image").src = photo.url;
     this.find("photo-result-size").textContent = `${photo.width} × ${photo.height}`;
-    this.find("photo-result-note").textContent = "This is the prepared image. Save it using one of the options below.";
+    this.find("photo-result-note").textContent = cutout ? "Scrapbook cutout. The checks show transparent space and are not part of the PNG." : "This is the prepared photograph. Save it using one of the options below.";
+    this.find<HTMLImageElement>("photo-result-image").alt = cutout ? "Prepared arrangement on a transparent background" : "Prepared Living Line photograph";
     const download = this.find<HTMLAnchorElement>("photo-download"); download.href = photo.url; download.download = photo.name;
     this.find<HTMLAnchorElement>("photo-open-image").href = photo.url;
     this.shareData = photoShareData(photo, navigator);
@@ -430,8 +479,9 @@ export class Photograph {
     if (!this.snapshot?.plants.length || !this.actions.canKeep() || !this.studio) return;
     try {
       const thumbnail = makePhotoCover(this.capture());
-      const scene = validateScene(withPhotoLighting(withPhotoAdjustments({ ...(this.snapshot.scene ?? DEFAULT_SCENE),
-        backdropId: this.value("photo-backdrop") as PhotoBackdrop, perchId: this.value("photo-perch") as PhotoPerch, photoFormat: this.value("photo-format") as PhotoFormat, stemFibers: this.find<HTMLInputElement>("photo-fibers").checked }, this.showingOriginal ? { ...NEUTRAL_PHOTO_ADJUSTMENTS } : this.currentFinish()), this.value("photo-lighting") as PhotoLightingId));
+      const setting = withPhotoWallShadow({ ...(this.snapshot.scene ?? DEFAULT_SCENE),
+        backdropId: this.value("photo-backdrop") as PhotoBackdrop, perchId: this.value("photo-perch") as PhotoPerch, photoFormat: this.value("photo-format") as PhotoFormat, stemFibers: this.find<HTMLInputElement>("photo-fibers").checked }, this.find<HTMLInputElement>("photo-wall-shadow").checked);
+      const scene = withPhotoLighting(withPhotoAdjustments(setting, this.showingOriginal ? { ...NEUTRAL_PHOTO_ADJUSTMENTS } : this.currentFinish()), this.value("photo-lighting") as PhotoLightingId, validatePhotoLightDirection(this.value("photo-light-direction")));
       const snapshot = validateArrangement({ ...this.snapshot, scene, camera: this.studio.getCameraPose() }, Infinity);
       const id = this.actions.keep(snapshot, thumbnail, this.value("photo-name"));
       this.dialog.dataset.keptId = id;

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { createHash } from "node:crypto";
 import {
   add,
   aimBranch,
   applyPrune,
   bendBranch,
   createLanternSpray,
+  createLanternSprayV2,
   deserializePlantGraph,
   organPosition,
   prepareMaterialInsertion,
@@ -52,14 +54,37 @@ test("lantern-spray is deterministic across seeds, valid, additive, and suspends
   const prepared = prepareMaterialInsertion("lantern-spray", 1, BASE);
   assert.equal(prepared.ok, true);
   if (prepared.ok) {
-    assert.equal(prepared.graph.generatorVersion, "lantern-spray-v1");
+    assert.equal(prepared.graph.generatorVersion, "lantern-spray-v2");
     assert.deepEqual(validatePlantGraph(prepared.graph), []);
   }
 });
 
-test("pruning individual lantern stalks or the distal arch retains proximal lanterns, and both stem and arch shape cleanly", () => {
+test("legacy lantern stock stays byte-identical and new bends visibly shoulder into five hanging bells", () => {
+  const legacy = ["1eb24126f19d063015962a2946162278d28926a23e8b9ed2717c8d37e33f89e3",
+    "467a5269dbe1018d508a161978ca1853f106b7da807554bbc6fd5d6e78812844", "334640915f59bbd9e89ccc164b0fa143e075402ee39bf6b30e5cfc2cddc3e1de"];
+  for (const [i, seed] of SEEDS.entries()) {
+    const old = createLanternSpray("plant-1", seed, BASE), graph = createLanternSprayV2("plant-1", seed, BASE);
+    assert.equal(createHash("sha256").update(serializePlantGraph(old)).digest("hex"), legacy[i]);
+    assert.equal(serializePlantGraph(graph), serializePlantGraph(createLanternSprayV2("plant-1", seed, BASE)));
+    assert.deepEqual(graph.branches.get(graph.rootBranchId), old.branches.get(old.rootBranchId));
+    const arch = graph.branches.get("plant-1:arch")!;
+    const crownAboveTip = Math.max(...arch.points.map(p => p.y)) - arch.points.at(-1)!.y;
+    assert.ok(crownAboveTip > .18 && crownAboveTip < .34, "clear but shallow loaded arch");
+    assert.equal(activeLanterns(graph).length, 5);
+    for (const lantern of activeLanterns(graph)) {
+      const stalk = graph.branches.get(lantern.branchId)!;
+      assert.ok(sampleBranch(stalk, 0).tangent.y > -.72, "stalk takes off outward at the node");
+      assert.ok(sampleBranch(stalk, stalk.activeLength).tangent.y < -.95, "upright bell hangs at the tip");
+      assert.equal(lantern.spin, old.organs.get(lantern.id)!.spin);
+      assert.equal(lantern.scale, old.organs.get(lantern.id)!.scale);
+    }
+  }
+});
+
+for (const make of [createLanternSpray, createLanternSprayV2]) {
+  test(`${make.name}: pruning individual lantern stalks or the distal arch retains proximal lanterns, and both stem and arch shape cleanly`, () => {
   for (const seed of SEEDS) {
-    const graph = createLanternSpray("plant-1", seed, BASE);
+    const graph = make("plant-1", seed, BASE);
     const before = serializePlantGraph(graph);
     const stem = graph.branches.get("plant-1:stem")!;
     const arch = graph.branches.get("plant-1:arch")!;
@@ -108,7 +133,7 @@ test("pruning individual lantern stalks or the distal arch retains proximal lant
   }
 });
 
-test("lantern-spray graphs and tones round-trip through working scene, Garden backup, and working copy", () => {
+test(`${make.name}: graphs and tones round-trip through working scene, Garden backup, and working copy`, () => {
   const map = new Map<string, string>();
   const storage = {
     getItem: (key: string) => map.get(key) ?? null,
@@ -116,7 +141,7 @@ test("lantern-spray graphs and tones round-trip through working scene, Garden ba
       map.set(key, value);
     },
   };
-  const graph = createLanternSpray("plant-1", 8278, BASE);
+  const graph = make("plant-1", 8278, BASE);
   const stalk = graph.branches.get("plant-1:lantern-stalk-3")!;
   const pruned = applyPrune(graph, previewPrune(graph, stalk.id, stalk.activeLength * 0.4));
   const plants = [JSON.parse(serializePlantGraph(pruned))];
@@ -145,3 +170,4 @@ test("lantern-spray graphs and tones round-trip through working scene, Garden ba
   assert.deepEqual(entry.arrangement.plants, plants);
   assert.deepEqual(entry.arrangement.scene, scene);
 });
+}

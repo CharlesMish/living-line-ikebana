@@ -1,6 +1,6 @@
 import { bendStationAtFraction, sampleBranch } from "./arcLength.ts";
 import { ARCHING_TRAILER_VERSION, createArchingTrailer } from "./archingTrailer.ts";
-import { createReed, REED_VERSION } from "./reed.ts";
+import { createReed, createShortReed, createTallReed, REED_VERSION, SHORT_REED_VERSION, TALL_REED_VERSION } from "./reed.ts";
 import { add, angleBetween, clamp, distanceSquared, length, normalize, quaternionFromAxisAngle, rotateVector, scale, subtract, type Vec3 } from "./math.ts";
 import type { Branch, PlantGraph } from "./types.ts";
 
@@ -10,7 +10,7 @@ const trailer = [{ lo: .08, hi: .36, grip: .43, limit: .67 }, { lo: .54, hi: .82
 
 export function pairedRings(graph: PlantGraph, branch: Branch) {
   if (!branch.active || graph.rootBranchId !== branch.id || branch.restLengths.length < 8) return [];
-  const bands = graph.generatorVersion === REED_VERSION ? reed : graph.generatorVersion === ARCHING_TRAILER_VERSION ? trailer : [];
+  const bands = [REED_VERSION, SHORT_REED_VERSION, TALL_REED_VERSION].some(id => id === graph.generatorVersion) ? reed : graph.generatorVersion === ARCHING_TRAILER_VERSION ? trailer : [];
   return bands.flatMap(band => {
     const distance = bendStationAtFraction(branch, band.grip);
     return distance === null ? [] : [{ band, distance }];
@@ -42,7 +42,8 @@ export function acquireRing(graph: PlantGraph, branch: Branch, distance: number,
   // Original joint angles provide an envelope even after reload or a change of view.
   // Only read the stock: the player's graph is always the source of the edit.
   const floor = graph.generatorVersion === ARCHING_TRAILER_VERSION;
-  const stock = (floor ? createArchingTrailer : createReed)(graph.id, graph.seed, branch.points[0]);
+  const generate = floor ? createArchingTrailer : graph.generatorVersion === SHORT_REED_VERSION ? createShortReed : graph.generatorVersion === TALL_REED_VERSION ? createTallReed : createReed;
+  const stock = generate(graph.id, graph.seed, branch.points[0]);
   const rest = edges(stock.branches.get(stock.rootBranchId)!);
   const current = edges(branch);
   const jointLimits = current.map((edge, i) => i === 0 ? 0 : Math.max(

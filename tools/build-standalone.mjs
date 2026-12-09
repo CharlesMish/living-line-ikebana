@@ -328,6 +328,10 @@ try {
   await writeFile(outputHtmlPath, html, "utf8");
   console.log(`Wrote ${path.relative(projectDirectory, outputHtmlPath)}.`);
 
+  if (process.env.LIVING_LINE_CRAFT === "1") {
+    const options = withPlaceBake(html, "2").replace("globalThis.__LL_PLACE__", "globalThis.__LL_WHITE_PINE_STUDY__=true;globalThis.__LL_PLACE__");
+    await writeFile(path.join(distributionDirectory, "living-line-craft.html"), options, "utf8");
+  }
   const requested = process.env.LIVING_LINE_PLACE ?? "";
   const names = requested === "all" ? Object.keys(PLACE_FILES) : requested ? [requested] : [];
   for (const name of names) {

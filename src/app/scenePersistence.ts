@@ -1,3 +1,6 @@
+import { WHITE_PINE_VERSION } from "../core/japaneseWhitePine.ts";
+import type { MaterialStudy } from "../core/materialCatalog.ts";
+import { readMaterialStudy } from "./whitePineStudy.ts";
 import { canonicalCameraPose, type CameraPose } from "./camera.ts";
 import { DEFAULT_SCENE, validateScene, type SceneSettings } from "./scene.ts";
 import { GARDEN_LIMIT, parseGarden, validateArrangement, validateEntry, type GardenEntry, type GardenStorage } from "./garden.ts";
@@ -93,7 +96,7 @@ export class SceneCommittedStore {
 export class SceneGardenStore {
   private readonly bytes: VersionedBytes;
   private entries: GardenEntry[] = [];
-  constructor(key: string, legacyKey?: string, storage?: GardenStorage) { this.bytes = new VersionedBytes(key, legacyKey, storage); }
+  constructor(key: string, legacyKey?: string, storage?: GardenStorage, private readonly study?: MaterialStudy) { this.bytes = new VersionedBytes(key, legacyKey, storage); }
   load(): { gardenVersion: 2; entries: GardenEntry[] } {
     const raw = this.bytes.read();
     this.entries = raw === null ? [] : parseSceneGarden(raw).entries;
@@ -103,6 +106,10 @@ export class SceneGardenStore {
   exportRaw() { return this.bytes.storage.getItem(this.bytes.key) ?? (this.bytes.legacyKey ? this.bytes.storage.getItem(this.bytes.legacyKey) : null) ?? JSON.stringify({ gardenVersion: 2, entries: [] }); }
   private write(entries: GardenEntry[]) {
     const checked = parseSceneGarden(JSON.stringify({ gardenVersion: 2, entries }));
+    if (this.study !== "white-pine" && checked.entries.some(entry =>
+      entry.arrangement.plants.some(plant => plant.generatorVersion === WHITE_PINE_VERSION))) {
+      throw new Error("This arrangement contains study pine. Open it in the Japanese white pine study. Your Garden is unchanged.");
+    }
     try { this.bytes.write(JSON.stringify(checked)); }
     catch (error) { throw new Error(`Garden could not be saved. Previous entries are unchanged. ${error instanceof Error ? error.message : "Export a backup before making room."}`); }
     this.entries = checked.entries;
@@ -126,6 +133,10 @@ export class SceneGardenStore {
 }
 
 export function sceneStorageKeys(url: URL, workbench: boolean, vesselStudy?: string) {
+  if (readMaterialStudy(url) === "white-pine") {
+    const prefix = `ikebana-white-pine-study-v1:${vesselStudy ?? "original"}:${workbench ? "workbench-" : ""}`;
+    return { studio: prefix + "studio-v2", garden: prefix + "garden-v2", telemetry: prefix + "telemetry-v1" };
+  }
   if (url.searchParams.get("combinedPreview") === "1") return { studio: "ikebana-integration-preview:studio-v2", garden: "ikebana-integration-preview:garden-v2", telemetry: "ikebana-integration-preview:telemetry-v1" };
   const prefix = vesselStudy ? `ikebana-web-alpha:vessel-study-v1:${vesselStudy}:${workbench ? "workbench-" : ""}` : `ikebana-web-alpha:${workbench ? "workbench-" : ""}`;
   return { studio: `${prefix}studio-v2`, garden: `${prefix}garden-v2`, telemetry: vesselStudy ? `${prefix}telemetry` : `${prefix}telemetry-v1`,

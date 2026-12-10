@@ -1,6 +1,7 @@
 import {
   prepareMaterialInsertion,
   type MaterialInsertionPreparation,
+  type MaterialStudy,
   type PlantGraph,
   type Vec3,
 } from "../core/index.ts";
@@ -15,11 +16,13 @@ export const KENZAN_BASE: Vec3 = { x: 0, y: 0.55, z: 0 };
 export function prepareMaterialInsertionForApp(
   materialId: string,
   successfulPlantOrdinal: number,
+  study?: MaterialStudy,
 ): MaterialInsertionPreparation {
   return prepareMaterialInsertion(
     materialId,
     successfulPlantOrdinal + 1,
     KENZAN_BASE,
+    study,
   );
 }
 

@@ -1,3 +1,5 @@
+import { BERRY_V2 } from "../core/specimen.ts";
+import { berryFruit, dressFruit } from "./berryFruit.ts";
 import { WOOD_SIDES, grownWood, oldCut } from "./woodGrowth.ts";
 import { dressBark, barkCoords, barkMode } from "./bark.ts";
 import { createWhitePineTuftGeometry } from "./whitePineTuftGeometry.ts";
@@ -924,7 +926,7 @@ export class ThreeStudio {
       opacity: pending ? 0.44 : 1,
       depthWrite: !pending,
     });
-    const bark = graph.specimen || graph.generatorVersion === "bare-branch-v1"
+    const bark = (graph.specimen && branch.kind !== "pedicel") || graph.generatorVersion === "bare-branch-v1"
       ? { value: barkMode(graph, this.botanicalTones) } : undefined;
     if (["trunk", "lateral", "twig"].includes(branch.kind)) {
       (this.fiberSetters ??= new WeakMap()).set(material, installStemSurface(material, this.stemFibers, Boolean(bark)));
@@ -1254,6 +1256,17 @@ export class ThreeStudio {
       // both sides route to this disc's own supporting stalk, never a flower.
       exactHitGeometry = mergeGeometries([membrane.geometry, rim.geometry])!;
       hitRadius = 0;
+    } else if (organ.kind === "berry" && graph.generatorVersion === BERRY_V2) {
+      const berry = appearance.berry!;
+      const {skin,tissue,ripe} = berryFruit(seed,berry.radius);
+      const ripeSkin = bodyMaterial(berry.color,berry.roughness,true,next=>next.berry!.color);
+      dressFruit(ripeSkin,seed,ripe);
+      const fruit = new THREE.Mesh(skin,ripeSkin);
+      const caps = new THREE.Mesh(tissue,bodyMaterial(0xffffff,.83,true));
+      fruit.position.y = caps.position.y = berry.centerY;
+      fruit.castShadow = caps.castShadow = !pending;
+      group.add(fruit,caps);
+      hitRadius = berry.hitRadius;
     } else if (organ.kind === "berry") {
       const berry = appearance.berry;
       if (!berry) throw new Error(`Missing berry appearance: ${graph.generatorVersion}`);
@@ -1381,7 +1394,7 @@ export class ThreeStudio {
         const shape = this.naturalSurfaces() ? (shapes ??= stemShapes(graph)).get(branch.id) : undefined;
         const updateWood = (geometry: THREE.BufferGeometry, points: typeof branch.points,
           distances: number[], cut: boolean) => {
-          const growth = graph.specimen && shape ? grownWood(graph,branch,shape,distances,cut) : undefined;
+          const growth = graph.specimen && branch.kind !== "pedicel" && shape ? grownWood(graph,branch,shape,distances,cut) : undefined;
           const sides = growth ? WOOD_SIDES : 10;
           const skin = growth?.skin ?? (shape && tubeSkin(shape,distances,cut?"cut":"natural"));
           updateTubeGeometry(geometry,growth?.points ?? points,branch.radius,branch.referenceNormal,sides,true,skin);

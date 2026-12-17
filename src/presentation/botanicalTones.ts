@@ -37,7 +37,7 @@ export const BOTANICAL_FAMILIES = [
     tone("butter", "Butter cream", { bloom: 0xe8d898 }), tone("mauve", "Pale mauve", { bloom: 0xc3a5cb })] },
   { id: "nodding-flower", label: "Nodding flower", versions: ["nodding-flower-v1", "nodding-flower-v2", "nodding-flower-v3"], tones: [natural,
     tone("violet", "Blue violet", { bloom: 0x8c7abd }), tone("pearl", "Pearl lilac", { bloom: 0xd4c9dc })] },
-  { id: "berry-twig", label: "Berry twig", versions: ["berry-twig-v1"], tones: [natural,
+  { id: "berry-twig", label: "Berry twig", versions: ["berry-twig-v1", "berry-twig-v2"], tones: [natural,
     tone("rust", "Rust berries", { berry: 0xc86d39, branches: wood(0x735641, 0x82634b, 0x82634b) }),
     tone("wine", "Dark wine", { berry: 0x7c354e, branches: wood(0x594338, 0x6a5141, 0x6a5141) })] },
   { id: "silver-seed", label: "Silver seed spray", versions: ["silver-seed-v1"], tones: [natural,

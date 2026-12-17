@@ -1,18 +1,25 @@
 import { createBareBranchV2 } from "./bareBranchV2.ts";
 import { clonePlantGraph } from "./clone.ts";
 import { successfulSeatIdentity } from "./generator.ts";
-import { HABITS, type Habit } from "./specimen.ts";
+import { createBerryTwigV2 } from "./berryTwigV2.ts";
+import { BERRY_HABITS, HABITS, type GrowthHabit } from "./specimen.ts";
 import type { PlantGraph } from "./types.ts";
 import type { Vec3 } from "./math.ts";
+
+const sequences = new Map<GrowthHabit, { start: number; step: number; fruit: boolean }>();
+for (const [list, first, fruit] of [[HABITS, 8100, false], [BERRY_HABITS, 9300, true]] as const) {
+  list.forEach((habit, i) => sequences.set(habit, {start: first + i, step: list.length, fruit}));
+}
 
 /** Each growth habit has an independent sequence. Like Mixed reed, the bowl
  * determines the next offer. Removing the last of a kind returns its place.
  * Keep the previous deal too, so Undo can return the actual uncut object. */
 export class WoodStock {
-  private readonly offers = new Map<Habit, PlantGraph[]>();
-  private readonly next = new Map<Habit, number>();
+  private readonly offers = new Map<GrowthHabit, PlantGraph[]>();
+  private readonly next = new Map<GrowthHabit, number>();
 
-  constructor(private readonly base: Vec3, private readonly grow = createBareBranchV2) {}
+  constructor(private readonly base: Vec3, private readonly grow = createBareBranchV2,
+    private readonly growFruit = createBerryTwigV2) {}
 
   follow(plants: Iterable<PlantGraph>) {
     this.next.clear();
@@ -21,28 +28,30 @@ export class WoodStock {
       if (!plant.specimen) continue;
       used.add(plant.seed);
       const { habit } = plant.specimen;
-      this.next.set(habit, Math.max(this.next.get(habit) ?? 0, plant.seed + HABITS.length));
+      this.next.set(habit, Math.max(this.next.get(habit) ?? 0, plant.seed + sequences.get(habit)!.step));
     }
     // Imported stock can occupy the last UInt32 in its sequence.
     for (const [habit, seed] of this.next) {
       if (seed <= 0xffffffff) continue;
-      let available = HABITS.indexOf(habit);
-      while (used.has(available)) available += HABITS.length;
+      const {start, step} = sequences.get(habit)!;
+      let available = start % step;
+      while (used.has(available)) available += step;
       this.next.set(habit, available);
     }
   }
 
-  offer(habit: Habit) {
-    const seed = this.next.get(habit) ?? (8100 + HABITS.indexOf(habit));
+  offer(habit: GrowthHabit) {
+    const {fruit, start} = sequences.get(habit)!;
+    const seed = this.next.get(habit) ?? start;
     const held = this.offers.get(habit) ?? [];
     const existing = held.find(g => g.seed === seed);
     if (existing) return existing;
-    const fresh = this.grow("unseated", seed, this.base);
+    const fresh = (fruit ? this.growFruit : this.grow)("unseated", seed, this.base);
     this.offers.set(habit, [fresh, ...held.slice(0, 1)]);
     return fresh;
   }
 
-  reserve(habit: Habit, ordinal: number) {
+  reserve(habit: GrowthHabit, ordinal: number) {
     const graph = clonePlantGraph(this.offer(habit));
     graph.id = successfulSeatIdentity(ordinal).id;
     return { graph, plantId: graph.id, ordinal, seed: graph.seed };

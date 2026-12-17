@@ -1,5 +1,6 @@
 import { createBareBranchV2 } from "./bareBranchV2.ts";
-import { BARE_V2 } from "./specimen.ts";
+import { createBerryTwigV2 } from "./berryTwigV2.ts";
+import { BARE_V2, BERRY_V2 } from "./specimen.ts";
 import { createJapaneseWhitePine, WHITE_PINE_ID, WHITE_PINE_VERSION } from "./japaneseWhitePine.ts";
 import { createParasolLeaf, PARASOL_LEAF_VERSION } from "./parasolLeaf.ts";
 import { createStarryPincushionV2, STARRY_PINCUSHION_V2_VERSION } from "./starryPincushionV2.ts";
@@ -163,6 +164,7 @@ const lanternSprayV1: GeneratorDefinition = Object.freeze({ generatorVersion: LA
 // an additive source change here; adding a tray material points it at one of
 // those durable generator definitions.
 const generatorRegistry: readonly GeneratorDefinition[] = Object.freeze([
+  Object.freeze({ generatorVersion: BERRY_V2, generate: createBerryTwigV2 }),
   Object.freeze({ generatorVersion: BARE_V2, generate: createBareBranchV2 }),
   whitePine.generator,
   oneBranchV1,

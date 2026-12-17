@@ -40,7 +40,7 @@ export function grownWood(graph: PlantGraph, branch: Branch, shape: StemShape,
     }
   };
   const phase = (id: string) => botanicalSeed("flare:"+id,graph.seed)*Math.PI/2147483648;
-  const buds = [...graph.branches.values()].filter(b => b.parentId === branch.id)
+  const buds = [...graph.branches.values()].filter(b => b.parentId === branch.id && b.kind !== "pedicel")
     .sort((a,b) => a.parentDistance-b.parentDistance).map(b => {
       const width = Math.max(.034, b.radius*1.75);
       addRings(b.parentDistance, width*.42, -5, 5);

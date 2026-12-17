@@ -50,6 +50,7 @@ const CHARACTERS: Readonly<Record<string, StemCharacter>> = Object.freeze({
   "bare-branch-v2": WOODY,
   "japanese-white-pine-v1": WOODY,
   "berry-twig-v1": WOODY,
+  "berry-twig-v2": WOODY,
   "lobed-leaf-v1": Object.freeze({ ...WOODY, tipRatio: 0.42, collar: 0.16 }),
   "reed-v1": GRASS,
   "reed-short-v1": GRASS,
@@ -93,7 +94,7 @@ const stockCache = new Map<string, ReadonlyMap<string, BranchStock>>();
 function branchStock(graph: PlantGraph): ReadonlyMap<string, BranchStock> {
   if (graph.specimen) {
     const stock = new Map<string, BranchStock>();
-    for (const [id, length] of Object.entries(graph.specimen.lengths)) stock.set(id, { length, tip: "pointed" });
+    for (const [id, length] of Object.entries(graph.specimen.lengths)) stock.set(id, { length, tip: graph.branches.get(id)?.kind === "pedicel" ? "receptacle" : "pointed" });
     return stock;
   }
   const key = `${graph.generatorVersion}|${graph.id}|${graph.seed}`;

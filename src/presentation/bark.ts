@@ -6,6 +6,7 @@ import type { BotanicalTones } from "./botanicalTones.ts";
 
 // Never share mutable scene state between Studio, Garden or Photograph.
 export function barkMode(graph: PlantGraph, tones?: BotanicalTones) {
+  if (graph.generatorVersion === "berry-twig-v2") return 2;
   const tone = tones?.["bare-branch"];
   if (tone === "silver-rain") return 2;
   if (tone === "wild-cherry" || (!tone && graph.specimen)) return 1;

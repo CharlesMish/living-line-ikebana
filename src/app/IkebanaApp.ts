@@ -1,5 +1,5 @@
 import { WoodStudy, woodName } from "./woodStudy.ts";
-import { woodStudy } from "./whitePineStudy.ts";
+import { berryStudy, woodStudy } from "./whitePineStudy.ts";
 import { bindStudioTour } from "./studioTour.ts";
 import { pairedRings, acquireRing } from "../core/pairedBend.ts";
 import { bindReedLesson, type ReedPrompt } from "./reedLesson.ts";
@@ -399,12 +399,13 @@ export class IkebanaApp {
     }
     const initial = this.loadInitialDocument(this.initialSaved);
     if (woodStudy(new URL(location.href))) {
-      document.title = "Living Line · Winter bark";
+      const fruiting = berryStudy(new URL(location.href));
+      document.title = fruiting ? "Living Line · Berry twig" : "Living Line · Winter bark";
       this.wood = new WoodStudy(root, this.abortController.signal,
         () => this.pauseForGarden(), () => {
           this.ui.setState({});
-          this.ui.setStatus("Drag the branch to the pins, or tap it to place.");
-        });
+          this.ui.setStatus("Drag the cutting to the pins, or tap it to place.");
+        }, fruiting);
       this.wood.stock.follow(initial.plants.values());
     }
     this.ui = createUIBindings({
@@ -414,7 +415,7 @@ export class IkebanaApp {
       initialState: {
         bendVariant: uiVariant(this.bendVariant),
         bendStationsMode: this.bendStationsMode,
-        selectedMaterialId: this.wood ? "bare-branch" : this.config.materialStudy === "white-pine" ? WHITE_PINE_ID : getMaterialDefinitions()[0]?.materialId ?? "flowering-branch",
+        selectedMaterialId: this.wood ? this.wood.initialMaterial : this.config.materialStudy === "white-pine" ? WHITE_PINE_ID : getMaterialDefinitions()[0]?.materialId ?? "flowering-branch",
       },
     });
     bindStudioTour(root, this.abortController.signal, () => { this.pauseForGarden(); this.ui.setState({ moreMenuOpen: false }); }, () => this.startReedPractice());
@@ -554,7 +555,7 @@ export class IkebanaApp {
         ? "Saved work could not be opened."
         : this.bendStationsMode === "excluded"
           ? "Bend stations stay off while touch bend is active."
-          : this.wood ? (this.restored ? "Your study bowl is here." : "Bare branch · Choose a form or place the branch.")
+          : this.wood ? (this.restored ? "Your study bowl is here." : "Choose a form or place the cutting.")
           : this.config.materialStudy === "white-pine"
             ? (this.restored ? "Your pine study bowl is here." : "White pine study · Place a cutting in this separate bowl.")
             : this.restored ? "Your arrangement is here." : "Place a cutting.",
@@ -2391,8 +2392,9 @@ export class IkebanaApp {
   private preventDefault = (event: Event) => event.preventDefault();
 
   private prepareMaterialInsertion(materialId: string) {
-    if (materialId === "bare-branch" && this.wood?.habit) {
-      return this.wood.stock.reserve(this.wood.habit, this.coordinator.getDebugState().successfulPlantOrdinal + 1);
+    const form = this.wood?.formFor(materialId);
+    if (this.wood && form) {
+      return this.wood.stock.reserve(form, this.coordinator.getDebugState().successfulPlantOrdinal + 1);
     }
     const stock = this.ui?.state?.reedStock;
     if (materialId === "reed" && stock) {

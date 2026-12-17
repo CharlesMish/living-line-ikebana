@@ -1,3 +1,4 @@
+import { FRUIT_OFFSET, FRUIT_RADIUS } from "../core/berryTwigV2.ts";
 import type { BranchKind } from "../core/types.ts";
 import type { BloomForm, FanLeafDraw, LeafForm } from "./botanicalGeometry.ts";
 
@@ -271,6 +272,11 @@ const appearances: Readonly<Record<string, MaterialAppearance>> = Object.freeze(
   "blossom-spray-v1": blossomSpray,
   "nodding-flower-v1": noddingFlower,
   "berry-twig-v1": berryTwig,
+  "berry-twig-v2": Object.freeze({
+    ...berryTwig,
+    branchColors: Object.freeze({trunk:0x746858,lateral:0x805645,twig:0x885238,pedicel:0x79482d,petiole:0x805645}),
+    berry: Object.freeze({color:0xa92022,roughness:.34,radius:FRUIT_RADIUS,hitRadius:.138,centerY:FRUIT_OFFSET}),
+  }),
   "fern-frond-v1": fernFrond,
   "fern-frond-v2": fernFrond,
   "blossom-spray-v2": blossomSpray,

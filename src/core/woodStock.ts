@@ -1,14 +1,22 @@
+import { createLeafyShootV2 } from "./leafyShootV2.ts";
+import { createFernFrondV3 } from "./fernFrondV3.ts";
+import { createSilverSeedV2 } from "./silverSeedV2.ts";
 import { createBareBranchV2 } from "./bareBranchV2.ts";
 import { clonePlantGraph } from "./clone.ts";
 import { successfulSeatIdentity } from "./generator.ts";
 import { createBerryTwigV2 } from "./berryTwigV2.ts";
-import { BERRY_HABITS, HABITS, type GrowthHabit } from "./specimen.ts";
+import { BERRY_HABITS, HABITS, LEAFY_HABITS, FERN_HABITS, SILVER_HABITS, type GrowthHabit } from "./specimen.ts";
 import type { PlantGraph } from "./types.ts";
 import type { Vec3 } from "./math.ts";
 
-const sequences = new Map<GrowthHabit, { start: number; step: number; fruit: boolean }>();
-for (const [list, first, fruit] of [[HABITS, 8100, false], [BERRY_HABITS, 9300, true]] as const) {
-  list.forEach((habit, i) => sequences.set(habit, {start: first + i, step: list.length, fruit}));
+type Grow = typeof createBareBranchV2;
+const sequences = new Map<GrowthHabit, { start: number; step: number; generate: Grow }>();
+for (const [list, first, generate] of [
+  [HABITS, 8100, createBareBranchV2], [BERRY_HABITS, 9300, createBerryTwigV2],
+  [LEAFY_HABITS, 10500, createLeafyShootV2], [FERN_HABITS, 11700, createFernFrondV3],
+  [SILVER_HABITS, 12900, createSilverSeedV2],
+] as const) {
+  list.forEach((habit, i) => sequences.set(habit, {start: first + i, step: list.length, generate}));
 }
 
 /** Each growth habit has an independent sequence. Like Mixed reed, the bowl
@@ -41,12 +49,13 @@ export class WoodStock {
   }
 
   offer(habit: GrowthHabit) {
-    const {fruit, start} = sequences.get(habit)!;
+    const {generate, start} = sequences.get(habit)!;
     const seed = this.next.get(habit) ?? start;
     const held = this.offers.get(habit) ?? [];
     const existing = held.find(g => g.seed === seed);
     if (existing) return existing;
-    const fresh = (fruit ? this.growFruit : this.grow)("unseated", seed, this.base);
+    const grow = generate === createBareBranchV2 ? this.grow : generate === createBerryTwigV2 ? this.growFruit : generate;
+    const fresh = grow("unseated", seed, this.base);
     this.offers.set(habit, [fresh, ...held.slice(0, 1)]);
     return fresh;
   }

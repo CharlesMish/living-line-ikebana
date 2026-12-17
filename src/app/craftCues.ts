@@ -1,3 +1,4 @@
+import { BERRY_V2, FERN_V3, SILVER_V2 } from "../core/specimen.ts";
 import { WHITE_PINE_VERSION } from "../core/japaneseWhitePine.ts";
 import { PARASOL_LEAF_VERSION } from "../core/parasolLeaf.ts";
 import type { Branch, CutPlan, OrganKind, PlantGraph } from "../core/types.ts";
@@ -20,10 +21,11 @@ function pedicelCarriesOnly(graph: PlantGraph, branchId: string, kind: OrganKind
 
 export function materialName(branch: Branch, graph?: PlantGraph): string {
   if (branch.kind === "trunk") return "Main stem";
-  if (branch.kind === "petiole") return "Leaf stem";
+  if (branch.kind === "petiole") return graph?.generatorVersion === FERN_V3 ? "Feather stalk" : "Leaf stem";
   if (branch.kind === "pedicel") {
     if (graph && pedicelCarriesOnly(graph, branch.id, "berry")) return "Berry stem";
     if (graph && pedicelCarriesOnly(graph, branch.id, "seedpod")) return "Seed-disc stem";
+    if (graph?.generatorVersion === SILVER_V2 || graph?.generatorVersion === BERRY_V2) return "Spent stalk";
     return "Flower stem";
   }
   // The parasol leaf's second stalk carries a leaf that has not opened yet.
@@ -40,8 +42,9 @@ export function cutCue(graph: PlantGraph, plan: CutPlan, acquired: boolean): Cra
   }
   const parts: string[] = [];
   if (counts.leaf) {
-    const tuft = graph.generatorVersion === WHITE_PINE_VERSION;
-    parts.push(`${counts.leaf} ${tuft ? (counts.leaf === 1 ? "needle tuft" : "needle tufts") : (counts.leaf === 1 ? "leaf" : "leaves")}`);
+    const unit = graph.generatorVersion === WHITE_PINE_VERSION ? ["needle tuft", "needle tufts"]
+      : graph.generatorVersion === FERN_V3 ? ["feather", "feathers"] : ["leaf", "leaves"];
+    parts.push(`${counts.leaf} ${unit[counts.leaf === 1 ? 0 : 1]}`);
   }
   if (counts.bloom) parts.push(`${counts.bloom} ${counts.bloom === 1 ? "flower" : "flowers"}`);
   // A parasol leaf's `bud` organ is a furled leaf, never a flower bud.

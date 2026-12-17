@@ -1372,3 +1372,17 @@ noscript {
   .app-shell[data-place-tap="true"] .source-and-stock:has(#wood-open:not([hidden])) { grid-column: 1; grid-row: 2; }
   .app-shell[data-place-tap="true"] .source-and-stock:has(#wood-open:not([hidden])) .material-card { grid-column: 1; grid-row: 1; }
 }
+
+#green-families:not([hidden]) {
+  margin-top: 1rem; display: flex; gap: .2rem;
+  border-block: 1px solid var(--line); padding: .3rem 0;
+}
+#green-families button {
+  flex: 1; font: 500 clamp(.75rem, 2.3vw, .95rem)/1.25 system-ui; min-height: 44px;
+  border: none; border-radius: 1.5rem; color: var(--moss-dark); background: transparent; padding: .25rem;
+}
+#green-families button[aria-pressed="true"] { background: var(--moss-dark); color: #f8f5eb; }
+#green-families:not([hidden]) + .wood-options { margin-top: .75rem; }
+@media (max-width: 380px) {
+  #green-families:not([hidden]) + .wood-options strong { font-size: .9rem; overflow-wrap: anywhere; }
+}

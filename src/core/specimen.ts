@@ -4,12 +4,19 @@ export const BARE_V2 = "bare-branch-v2";
 export const BERRY_V2 = "berry-twig-v2";
 export const BERRY_HABITS = ["four", "ladder", "rain"] as const;
 export type BerryHabit = typeof BERRY_HABITS[number];
-export type GrowthHabit = Habit | BerryHabit;
+export const LEAFY_V2 = "leafy-shoot-v2";
+export const FERN_V3 = "fern-frond-v3";
+export const SILVER_V2 = "silver-seed-v2";
+export const LEAFY_HABITS = ["reach", "bower", "bud"] as const;
+export const FERN_HABITS = ["plume", "cascade", "crozier"] as const;
+export const SILVER_HABITS = ["moon", "drift", "remnant"] as const;
+export type GreenHabit = typeof LEAFY_HABITS[number] | typeof FERN_HABITS[number] | typeof SILVER_HABITS[number];
+export type GrowthHabit = Habit | BerryHabit | GreenHabit;
 export const HABITS = ["shelf", "fork", "elbow"] as const;
 export type Habit = typeof HABITS[number];
 
 /** The key and all part IDs survive the assignment of a bowl-local plant-N.
- * Fruiting pedicels retain their original receptacles. Keep stock lengths
+ * Each stalk keeps its original attachment history. Keep stock lengths
  * to recover taper arbitrarily far back from an old cut. */
 export interface Specimen {
   readonly key: string;
@@ -25,20 +32,66 @@ export function berryIdentity(seed: number) {
   return { key: "berry-" + seed, habit: BERRY_HABITS[seed % BERRY_HABITS.length] };
 }
 
+export function leafyIdentity(seed: number) {
+  return { key: "leafy-" + seed, habit: LEAFY_HABITS[seed % LEAFY_HABITS.length] };
+}
+
+export function fernIdentity(seed: number) {
+  return { key: "fern-" + seed, habit: FERN_HABITS[seed % FERN_HABITS.length] };
+}
+
+export function silverIdentity(seed: number) {
+  return { key: "silver-" + seed, habit: SILVER_HABITS[seed % SILVER_HABITS.length] };
+}
+
+// Counts include inactive history. Last Light also carries five spent stalks.
+const greenStock: Record<GreenHabit, [organs: number, laterals: number, spent: number]> = {
+  reach: [7,0,0], bower: [10,2,0], bud: [4,0,0],
+  plume: [17,0,0], cascade: [16,0,0], crozier: [11,0,0],
+  moon: [9,3,0], drift: [6,2,0], remnant: [2,2,5],
+};
+
+function checkGreenStock(graph: PlantGraph, habit: GreenHabit, lengths: Readonly<Record<string,number>>) {
+  const [count, arms, spent] = greenStock[habit];
+  const silver = graph.generatorVersion === SILVER_V2;
+  const kind = silver ? "pedicel" : "petiole";
+  const support = new Set<string>();
+  let laterals = 0;
+  for (const b of graph.branches.values()) {
+    if (b.id === graph.rootBranchId && b.kind === "trunk") continue;
+    if (b.kind === "lateral" && b.parentId === graph.rootBranchId) { laterals++; continue; }
+    const parent = b.parentId && graph.branches.get(b.parentId);
+    if (!parent || b.kind !== kind || (parent.kind !== "trunk" && parent.kind !== "lateral"))
+      throw new Error("Invalid shoot attachment");
+    support.add(b.id);
+  }
+  if (graph.organs.size !== count || laterals !== arms || support.size !== count + spent)
+    throw new Error("Incomplete cutting history");
+  for (const o of graph.organs.values()) {
+    if (!support.delete(o.branchId) || o.kind !== (silver ? "seedpod" : "leaf")
+      || o.id !== o.branchId + (silver ? ":disc" : ":leaf") || o.distance !== lengths[o.branchId])
+      throw new Error("Invalid organ attachment");
+  }
+}
+
 export function readSpecimen(graph: PlantGraph, value: unknown): Specimen | undefined {
   const fruiting = graph.generatorVersion === BERRY_V2;
-  if (!fruiting && graph.generatorVersion !== BARE_V2) {
+  const green = graph.generatorVersion === LEAFY_V2 ? leafyIdentity(graph.seed)
+    : graph.generatorVersion === FERN_V3 ? fernIdentity(graph.seed)
+    : graph.generatorVersion === SILVER_V2 ? silverIdentity(graph.seed) : undefined;
+  if (!green && !fruiting && graph.generatorVersion !== BARE_V2) {
     if (graph.schemaVersion !== 1 || value !== undefined) throw new Error("Unexpected specimen data");
     return;
   }
-  const { key, habit } = fruiting ? berryIdentity(graph.seed) : woodIdentity(graph.seed);
+  const { key, habit } = green ?? (fruiting ? berryIdentity(graph.seed) : woodIdentity(graph.seed));
   const source = value as Partial<Specimen> | null;
   if (graph.schemaVersion !== 2 || source?.key !== key || source.habit !== habit
     || !source.lengths || typeof source.lengths !== "object" || Array.isArray(source.lengths)
     || Object.keys(source.lengths).length !== graph.branches.size || graph.rootBranchId !== key + ":leader") {
     throw new Error("Invalid cutting specimen");
   }
-  if (fruiting) {
+  if (green) checkGreenStock(graph, green.habit, source.lengths);
+  else if (fruiting) {
     const count = graph.organs.size;
     const valid = habit === "four" ? count === 4 : habit === "ladder" ? count >= 12 && count <= 15 : count === 7 || count === 8;
     const stems = new Set<string>();

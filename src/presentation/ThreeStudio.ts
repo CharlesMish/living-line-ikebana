@@ -1,4 +1,8 @@
-import { BERRY_V2 } from "../core/specimen.ts";
+import { dressGreenStem, isGreenStem } from "./greenStem.ts";
+import { leafyBlade } from "./leafyBlade.ts";
+import { fernFeather } from "./fernFeather.ts";
+import { silverPaper } from "./silverPaper.ts";
+import { BERRY_V2, BARE_V2, LEAFY_V2, FERN_V3, SILVER_V2 } from "../core/specimen.ts";
 import { berryFruit, dressFruit } from "./berryFruit.ts";
 import { WOOD_SIDES, grownWood, oldCut } from "./woodGrowth.ts";
 import { dressBark, barkCoords, barkMode } from "./bark.ts";
@@ -402,6 +406,11 @@ function createWaterlineParts() {
     meniscus: surface(0xf6f2e4, 0.78),
     ripple: surface(0x1f3a3b, 0.28),
   };
+}
+
+function isBarkBranch(graph: PlantGraph, branch: Branch) {
+  return graph.generatorVersion === BARE_V2 ||
+    (graph.generatorVersion === BERRY_V2 && branch.kind !== "pedicel");
 }
 
 export class ThreeStudio {
@@ -926,10 +935,10 @@ export class ThreeStudio {
       opacity: pending ? 0.44 : 1,
       depthWrite: !pending,
     });
-    const bark = (graph.specimen && branch.kind !== "pedicel") || graph.generatorVersion === "bare-branch-v1"
+    const bark = isBarkBranch(graph, branch) || graph.generatorVersion === "bare-branch-v1"
       ? { value: barkMode(graph, this.botanicalTones) } : undefined;
     if (["trunk", "lateral", "twig"].includes(branch.kind)) {
-      (this.fiberSetters ??= new WeakMap()).set(material, installStemSurface(material, this.stemFibers, Boolean(bark)));
+      (this.fiberSetters ??= new WeakMap()).set(material, installStemSurface(material, this.stemFibers, Boolean(bark) || isGreenStem(graph.generatorVersion)));
     }
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
     mesh.castShadow = !pending;
@@ -979,6 +988,12 @@ export class ThreeStudio {
       }
     }
 
+    if (isGreenStem(graph.generatorVersion)) {
+      for (const surface of [material, doomed.material]) {
+        dressGreenStem(surface, botanicalSeed(branch.id, graph.seed), branch.radius,
+          graph.specimen!.lengths[branch.id], graph.generatorVersion);
+      }
+    }
     let blade: BroadBladeVisual | undefined;
     if (isBroadBlade(graph, branch)) {
       const bladeMaterial = new THREE.MeshStandardMaterial({
@@ -1030,7 +1045,25 @@ export class ThreeStudio {
 
     let hitRadius: number;
     let exactHitGeometry: THREE.BufferGeometry | undefined;
-    if (organ.kind === "leaf" && appearance.leaf.form !== "needle-tuft") {
+    const surface = graph.generatorVersion === LEAFY_V2 ? leafyBlade(seed, organ.scale)
+      : graph.generatorVersion === FERN_V3 ? fernFeather(seed, organ.scale)
+      : graph.generatorVersion === SILVER_V2 ? silverPaper(seed) : undefined;
+    if (surface) {
+      const paper = organ.kind === "seedpod";
+      const color = (a: BotanicalAppearance) => paper ? a.seedpod!.color : a.leaf.color;
+      const edge = (a: BotanicalAppearance) => paper ? a.seedpod!.rimColor : a.leaf.veinColor;
+      const blade = bodyMaterial(color(appearance),
+        paper ? appearance.seedpod!.roughness : appearance.leaf.roughness, true, color);
+      surface.dress?.(blade);
+      const body = new THREE.Mesh(surface.body, blade);
+      const detail = new THREE.Mesh(surface.detail, bodyMaterial(edge(appearance), .8, true, edge));
+      body.castShadow = detail.castShadow = !pending;
+      group.add(body, detail);
+      // One exact picking surface per stalk. Water between divided leaflets
+      // remains reachable, and gaps stay open in a Scrapbook cutout.
+      exactHitGeometry = mergeGeometries([surface.body, surface.detail])!;
+      hitRadius = 0;
+    } else if (organ.kind === "leaf" && appearance.leaf.form !== "needle-tuft") {
       const draw: LeafDrawOptions = {
         pinnate: this.options.pinnateDraw,
         fanLeaf: graph.generatorVersion === "foliage-fan-v1"
@@ -1394,11 +1427,11 @@ export class ThreeStudio {
         const shape = this.naturalSurfaces() ? (shapes ??= stemShapes(graph)).get(branch.id) : undefined;
         const updateWood = (geometry: THREE.BufferGeometry, points: typeof branch.points,
           distances: number[], cut: boolean) => {
-          const growth = graph.specimen && branch.kind !== "pedicel" && shape ? grownWood(graph,branch,shape,distances,cut) : undefined;
-          const sides = growth ? WOOD_SIDES : 10;
+          const growth = isBarkBranch(graph, branch) && shape ? grownWood(graph,branch,shape,distances,cut) : undefined;
+          const sides = growth ? WOOD_SIDES : isGreenStem(graph.generatorVersion) ? 14 : 10;
           const skin = growth?.skin ?? (shape && tubeSkin(shape,distances,cut?"cut":"natural"));
           updateTubeGeometry(geometry,growth?.points ?? points,branch.radius,branch.referenceNormal,sides,true,skin);
-          if (branchVisual.bark) barkCoords(geometry,skin?.distances ?? distances,cut || shape?.tip === "cut",sides);
+          if (branchVisual.bark || isGreenStem(graph.generatorVersion)) barkCoords(geometry,skin?.distances ?? distances,cut || shape?.tip === "cut",sides);
         };
         if (isCutBranch) {
           const split = splitBranchAtMaterialDistance(branch, plan!.distance);
@@ -1406,7 +1439,7 @@ export class ThreeStudio {
           if (split.distal.length >= 2) updateWood(branchVisual.doomed.geometry,split.distal,split.distalDistances,false);
         } else {
           updateWood(branchVisual.mesh.geometry,branch.points,pointDistances(branch.restLengths,branch.points.length),false);
-          if (!branchVisual.bark) attachStemSurface(branchVisual.mesh.geometry, branch);
+          if (!branchVisual.bark && !isGreenStem(graph.generatorVersion)) attachStemSurface(branchVisual.mesh.geometry, branch);
         }
         if (branchVisual.blade) {
           updateBroadBladeGeometry(branchVisual.blade.mesh.geometry, branch, graph.seed,

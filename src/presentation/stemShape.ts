@@ -94,7 +94,13 @@ const stockCache = new Map<string, ReadonlyMap<string, BranchStock>>();
 function branchStock(graph: PlantGraph): ReadonlyMap<string, BranchStock> {
   if (graph.specimen) {
     const stock = new Map<string, BranchStock>();
-    for (const [id, length] of Object.entries(graph.specimen.lengths)) stock.set(id, { length, tip: graph.branches.get(id)?.kind === "pedicel" ? "receptacle" : "pointed" });
+    // Inactive organs still describe the original junction. Several dry
+    // stalks on the silver spray have always been empty.
+    const tips = new Map([...graph.organs.values()].map(o => [o.branchId, o.kind] as const));
+    for (const [id, length] of Object.entries(graph.specimen.lengths)) {
+      const kind = tips.get(id);
+      stock.set(id, { length, tip: kind === "leaf" ? "attached" : kind ? "receptacle" : "pointed" });
+    }
     return stock;
   }
   const key = `${graph.generatorVersion}|${graph.id}|${graph.seed}`;

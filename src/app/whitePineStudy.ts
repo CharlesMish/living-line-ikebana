@@ -1,9 +1,14 @@
 import { WHITE_PINE_ID } from "../core/japaneseWhitePine.ts";
 import type { MaterialStudy } from "../core/materialCatalog.ts";
 
+export function greensStudy(url: URL) {
+  const baked = (globalThis as { __LL_GREENS__?: boolean }).__LL_GREENS__;
+  return (url.searchParams.get("greens") ?? (baked ? "1" : "0")) === "1";
+}
+
 export function berryStudy(url: URL) {
   const baked = (globalThis as { __LL_BERRY__?: boolean }).__LL_BERRY__;
-  return (url.searchParams.get("berry") ?? (baked ? "1" : "0")) === "1";
+  return greensStudy(url) || (url.searchParams.get("berry") ?? (baked ? "1" : "0")) === "1";
 }
 
 export function woodStudy(url: URL) {

@@ -1,6 +1,6 @@
 import { WHITE_PINE_VERSION } from "../core/japaneseWhitePine.ts";
 import type { MaterialStudy } from "../core/materialCatalog.ts";
-import { berryStudy, readMaterialStudy, woodStudy } from "./whitePineStudy.ts";
+import { greensStudy, berryStudy, readMaterialStudy, woodStudy } from "./whitePineStudy.ts";
 import { canonicalCameraPose, type CameraPose } from "./camera.ts";
 import { DEFAULT_SCENE, validateScene, type SceneSettings } from "./scene.ts";
 import { GARDEN_LIMIT, parseGarden, validateArrangement, validateEntry, type GardenEntry, type GardenStorage } from "./garden.ts";
@@ -138,8 +138,8 @@ export function sceneStorageKeys(url: URL, workbench: boolean, vesselStudy?: str
     const edition = winter ? "ikebana-winter-bark-study-v1" : "ikebana-white-pine-study-v1";
     const scope = `:${vesselStudy ?? "original"}:${workbench ? "workbench-" : ""}`;
     if (winter && berryStudy(url)) {
-      const berries = "ikebana-berry-study-v1" + scope;
-      return { studio: berries + "studio-v2", garden: berries + "garden-v2", telemetry: berries + "telemetry-v1" };
+      const study = (greensStudy(url) ? "ikebana-greens-study-v1" : "ikebana-berry-study-v1") + scope;
+      return { studio: study + "studio-v2", garden: study + "garden-v2", telemetry: study + "telemetry-v1" };
     }
     const prefix = edition + scope;
     // Read an earlier forms study only until this bowl has its own save.

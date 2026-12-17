@@ -1,5 +1,5 @@
 import { WoodStudy, woodName } from "./woodStudy.ts";
-import { berryStudy, woodStudy } from "./whitePineStudy.ts";
+import { greensStudy, berryStudy, woodStudy } from "./whitePineStudy.ts";
 import { bindStudioTour } from "./studioTour.ts";
 import { pairedRings, acquireRing } from "../core/pairedBend.ts";
 import { bindReedLesson, type ReedPrompt } from "./reedLesson.ts";
@@ -400,12 +400,13 @@ export class IkebanaApp {
     const initial = this.loadInitialDocument(this.initialSaved);
     if (woodStudy(new URL(location.href))) {
       const fruiting = berryStudy(new URL(location.href));
-      document.title = fruiting ? "Living Line · Berry twig" : "Living Line · Winter bark";
+      const greens = greensStudy(new URL(location.href));
+      document.title = greens ? "Living Line · Quiet greens" : fruiting ? "Living Line · Berry twig" : "Living Line · Winter bark";
       this.wood = new WoodStudy(root, this.abortController.signal,
-        () => this.pauseForGarden(), () => {
-          this.ui.setState({});
+        () => this.pauseForGarden(), selectedMaterialId => {
+          this.ui.setState({ selectedMaterialId, materialMenuOpen: false });
           this.ui.setStatus("Drag the cutting to the pins, or tap it to place.");
-        }, fruiting);
+        }, fruiting, greens);
       this.wood.stock.follow(initial.plants.values());
     }
     this.ui = createUIBindings({

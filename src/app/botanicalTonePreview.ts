@@ -55,6 +55,17 @@ export function botanicalToneSample(familyId: BotanicalFamilyId, toneId: string,
   switch (familyId) {
     case "flowering-branch":
     case "bare-branch":
+      if (familyId === "bare-branch" && (toneId === "wild-cherry" || toneId === "silver-rain")) {
+        const cherry = toneId === "wild-cherry";
+        drawing = path("M38 63 Q32 50 40 39 T44 13", stem, 8)
+          + path("M39 43 Q26 36 19 24 M44 31 Q52 23 63 22", lateral, 4)
+          + path("M19 24 L17 15 M44 13 L47 7 M58 23 L63 15", lateral, 2)
+          + (cherry
+            ? path("M34 58 l4 -1 M35 53 l2 -1 M34 47 l4 1 M39 36 l4 2 M43 30 l2 1 M44 21 h3 M23 32 l2 -2", "#dbac77", 1.35)
+            : path("M37 60 q-3 -8 1 -15 M41 39 q6 -9 4 -13 M26 33 l-4 -6", "#524d40", 1.4)
+              + path("M34 52 l1 -5 M40 42 l2 -3 M47 29 l-1 -6", "#bac299", 2.5));
+        break;
+      }
       drawing = path("M37 65 L42 11", stem, 3) + path("M39 43 L21 30 M41 28 L60 17 M41 34 L55 32", lateral, 2);
       if (familyId === "flowering-branch") drawing += blade(34, 39, -48, .55) + flower(21, 27, .7) + flower(61, 16, .6) + `<ellipse cx="55" cy="30" rx="2.6" ry="3.8" fill="${bud}"/>`;
       break;

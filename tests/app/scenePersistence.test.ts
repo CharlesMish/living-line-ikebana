@@ -155,3 +155,26 @@ test("photo recipes survive working/Garden round-trips while legacy scenes retai
   const before=[...storage.items];assert.throws(()=>restored.importBackup(raw));assert.deepEqual([...storage.items],before);
  }
 });
+
+test("winter wood reads a prior forms study only in the matching scope and writes its own keys", () => {
+  const keys = sceneStorageKeys(new URL("https://example.test?wood=1"),false);
+  const storage = memory();
+  const prior = "ikebana-wood-study-v1:original:";
+  const bowl = JSON.stringify({storageVersion:2, savedAt:entry.keptAt, nextSuccessfulOrdinal:2, plants, scene, camera});
+  const book = JSON.stringify({gardenVersion:2, entries:[{...entry,arrangement:{...entry.arrangement, scene, camera}}]});
+  storage.items.set(prior+"studio-v2",bowl);
+  storage.items.set(prior+"garden-v2",book);
+  const studio = new SceneCommittedStore(keys.studio,keys.legacyStudio,()=>({scene,camera}),storage);
+  const garden = new SceneGardenStore(keys.garden,keys.legacyGarden,storage);
+  assert.deepEqual(studio.load()?.plants,plants);
+  assert.equal(garden.load().entries[0].id,entry.id);
+  assert.deepEqual(storage.writes,[]);
+  studio.clear();
+  garden.remove(entry.id);
+  assert.deepEqual(studio.load()?.plants,[]);
+  assert.deepEqual(garden.load().entries,[]);
+  assert.equal(storage.getItem(prior+"studio-v2"),bowl);
+  assert.equal(storage.getItem(prior+"garden-v2"),book);
+  assert.notEqual(sceneStorageKeys(new URL("https://example.test?wood=1"),true).legacyStudio,keys.legacyStudio);
+  assert.notEqual(sceneStorageKeys(new URL("https://example.test?wood=1"),false,"long-bed").legacyGarden,keys.legacyGarden);
+});

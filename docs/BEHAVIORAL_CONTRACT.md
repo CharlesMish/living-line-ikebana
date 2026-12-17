@@ -601,6 +601,21 @@ no-op. A projection-changing stage measurement clears the press before applying
 the lens. Release also checks current canvas size/projection and pointer travel,
 including when no intermediate move or resize event was delivered.
 
+### Winter wood study
+
+In the opt-in wood edition a new bowl starts with Wild Cherry. The Bare branch
+card offers Wild Cherry and Silver Rain. Both are saved scene choices for all
+bare wood in that bowl. Reset restores Wild Cherry here. A prior explicit legacy
+tone remains readable and visible while selected. Existing v1 wood with no tone
+retains its original appearance. Untoned v2 specimens use Wild Cherry.
+
+Only v2 stock gets the additional asymmetric flares, occasional healed scar
+and denser visible rings. Collar placement includes inactive child records.
+Bark, old wounds and taper use permanent stock distance, independent of edit
+history and tone. Changing tones never replaces geometry. New pruning exposes
+fresh wood and cannot spontaneously heal. These are presentation details with
+no graph, picking or gesture changes. See [the study](development/WINTER_WOOD.md).
+
 ### Botanical tones (October 13)
 
 Studio offers named, material-specific tone choices. A setting applies to all
@@ -610,7 +625,7 @@ appearance. Color edits reuse material and geometry identities and leave graph,
 seed, frame, hit proxy, prune opacity and acquisition behavior unchanged. The
 nodding bell retains its green collar. Reed and trailer keep their natural greens.
 
-The chooser shows all three named looks with small unlit botanical samples and
+The regular chooser shows three named looks with small unlit botanical samples and
 part-color strips derived from the appearance resolver. Families in the committed
 bowl appear first; remaining choices are folded under Other cuttings. Samples
 represent colors and recognizable forms, not the exact seed or final lit pixels.

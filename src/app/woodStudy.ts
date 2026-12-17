@@ -67,7 +67,7 @@ export class WoodStudy {
         </button>`).join("")}</div>
       <div class="wood-footer"><button type="button" id="wood-turn" aria-pressed="false">Turn drawings</button>
       <button type="button" data-wood="original">Original branch</button></div>
-      <p>Choose here, then drag the cutting to the pins. This study has its own Garden.</p>`;
+      <p>Drag your cutting to the pins. Choose its bark in Studio → Botanical tones. This study has its own Garden.</p>`;
     root.append(dialog);
     signal.addEventListener("abort", () => { dialog.remove(); button.remove(); }, { once: true });
     button.addEventListener("click", () => this.open(), { signal });

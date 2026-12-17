@@ -40,6 +40,18 @@ export async function checkWoodStudy({ browser, baseURL }) {
     const placed = await plants();
     assert.equal(placed[0]?.specimen?.habit,"elbow");
     assert.equal(placed[0].id,"plant-1");
+    const tones = async () => {
+      await p.click("#more-toggle");
+      await p.click("#botanical-tones-open");
+      return p.locator('#botanical-tones-current [data-family="bare-branch"] button:visible');
+    };
+    const choices = await tones();
+    assert.equal(await choices.count(),2);
+    assert.equal(await choices.nth(0).getAttribute("aria-pressed"),"true");
+    await p.click("#botanical-tone-bare-branch-silver-rain");
+    assert.equal(await choices.nth(1).getAttribute("aria-pressed"),"true");
+    assert.deepEqual(await plants(),placed);
+    await p.click("#botanical-tones-close");
     await p.click("#wood-open");
     assert.equal(await drawing(),first);
     await p.keyboard.press("Escape");
@@ -68,6 +80,7 @@ export async function checkWoodStudy({ browser, baseURL }) {
     const chunks = [];
     for await (const chunk of await download.createReadStream()) chunks.push(chunk);
     const buffer = Buffer.concat(chunks);
+    assert.ok(buffer.toString().includes("silver-rain"));
     await p.close();
     p = await fresh();
     await p.keyboard.press("Escape");
@@ -80,6 +93,11 @@ export async function checkWoodStudy({ browser, baseURL }) {
     assert.deepEqual(await plants(),cut);
     await p.reload();
     await p.waitForFunction(() => window.__IKEBANA_TEST__?.getState().ready);
+    assert.deepEqual(await plants(),cut);
+    const restored = await tones();
+    assert.equal(await restored.nth(1).getAttribute("aria-pressed"),"true");
+    await p.click("#botanical-tones-reset");
+    assert.equal(await restored.nth(0).getAttribute("aria-pressed"),"true");
     assert.deepEqual(await plants(),cut);
     return {status:"PASS", specimen:cut[0].specimen.key};
   } finally { await p.close(); }

@@ -1,3 +1,5 @@
+import { WOOD_SIDES, grownWood, oldCut } from "./woodGrowth.ts";
+import { dressBark, barkCoords, barkMode } from "./bark.ts";
 import { createWhitePineTuftGeometry } from "./whitePineTuftGeometry.ts";
 import { createStarryHeadGeometry } from "./starryHeadGeometry.ts";
 import { createLanternBellGeometry } from "./lanternGeometry.ts";
@@ -218,6 +220,7 @@ type BroadBladeVisual = {
 };
 
 type BranchVisual = {
+  bark?: { value: number };
   blade?: BroadBladeVisual;
   mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   hit: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
@@ -898,6 +901,7 @@ export class ThreeStudio {
       const appearance = this.botanicalAppearance(visual.graph.generatorVersion);
       for (const [id, branch] of visual.branches) {
         const kind = visual.graph.branches.get(id)!.kind;
+        if (branch.bark) branch.bark.value = barkMode(visual.graph, this.botanicalTones);
         branch.mesh.material.color.setHex(appearance.branchColors[kind]);
         branch.doomed.material.color.setHex(appearance.branchColors[kind]);
         if (branch.blade) {
@@ -910,7 +914,7 @@ export class ThreeStudio {
     this.requestRender();
   }
 
-  private createBranchVisual(graph: PlantGraph, branch: Branch, pending: boolean): BranchVisual {
+  private createBranchVisual(graph: PlantGraph, branch: Branch, pending: boolean, legacyLength?: number): BranchVisual {
     const appearance = this.botanicalAppearance(graph.generatorVersion);
     const material = new THREE.MeshStandardMaterial({
       color: appearance.branchColors[branch.kind],
@@ -920,8 +924,10 @@ export class ThreeStudio {
       opacity: pending ? 0.44 : 1,
       depthWrite: !pending,
     });
+    const bark = graph.specimen || graph.generatorVersion === "bare-branch-v1"
+      ? { value: barkMode(graph, this.botanicalTones) } : undefined;
     if (["trunk", "lateral", "twig"].includes(branch.kind)) {
-      (this.fiberSetters ??= new WeakMap()).set(material, installStemSurface(material, this.stemFibers));
+      (this.fiberSetters ??= new WeakMap()).set(material, installStemSurface(material, this.stemFibers, Boolean(bark)));
     }
     const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
     mesh.castShadow = !pending;
@@ -964,6 +970,12 @@ export class ThreeStudio {
     );
     doomed.visible = false;
     doomed.renderOrder = 3;
+    if (bark) {
+      const length = graph.specimen?.lengths[branch.id] ?? legacyLength ?? branch.activeLength;
+      for (const surface of [material, doomed.material]) {
+        dressBark(surface, botanicalSeed(branch.id, graph.seed), branch.radius, length, bark, oldCut(graph, branch));
+      }
+    }
 
     let blade: BroadBladeVisual | undefined;
     if (isBroadBlade(graph, branch)) {
@@ -986,7 +998,7 @@ export class ThreeStudio {
       removedMesh.visible = false;
       blade = { mesh: bladeMesh, doomed: removedMesh };
     }
-    return { mesh, hit, selection, doomed, blade, geometrySignature: "", mainSignature: "" };
+    return { mesh, hit, selection, doomed, blade, bark, geometrySignature: "", mainSignature: "" };
   }
 
   private naturalSurfaces(): boolean {
@@ -1327,7 +1339,9 @@ export class ThreeStudio {
     for (const [branchId, branch] of graph.branches) {
       let branchVisual = visual.branches.get(branchId);
       if (!branchVisual) {
-        branchVisual = this.createBranchVisual(graph, branch, pending);
+        const legacyLength = graph.generatorVersion === "bare-branch-v1"
+          ? (shapes ??= stemShapes(graph)).get(branch.id)?.stockLength : undefined;
+        branchVisual = this.createBranchVisual(graph, branch, pending, legacyLength);
         visual.branches.set(branchId, branchVisual);
         visual.group.add(
           branchVisual.mesh,
@@ -1365,37 +1379,22 @@ export class ThreeStudio {
       if (mainSignature !== branchVisual.mainSignature) {
         // Stock-coordinate skin: taper and tone never move under bend or prune.
         const shape = this.naturalSurfaces() ? (shapes ??= stemShapes(graph)).get(branch.id) : undefined;
+        const updateWood = (geometry: THREE.BufferGeometry, points: typeof branch.points,
+          distances: number[], cut: boolean) => {
+          const growth = graph.specimen && shape ? grownWood(graph,branch,shape,distances,cut) : undefined;
+          const sides = growth ? WOOD_SIDES : 10;
+          const skin = growth?.skin ?? (shape && tubeSkin(shape,distances,cut?"cut":"natural"));
+          updateTubeGeometry(geometry,growth?.points ?? points,branch.radius,branch.referenceNormal,sides,true,skin);
+          if (branchVisual.bark) barkCoords(geometry,skin?.distances ?? distances,cut || shape?.tip === "cut",sides);
+        };
         if (isCutBranch) {
           const split = splitBranchAtMaterialDistance(branch, plan!.distance);
-          updateTubeGeometry(
-            branchVisual.mesh.geometry,
-            split.proximal,
-            branch.radius,
-            branch.referenceNormal,
-            10, true,
-            shape && tubeSkin(shape, split.proximalDistances, "cut"),
-          );
-          if (split.distal.length >= 2) {
-            updateTubeGeometry(
-              branchVisual.doomed.geometry,
-              split.distal,
-              branch.radius,
-              branch.referenceNormal,
-              10, true,
-              shape && tubeSkin(shape, split.distalDistances, "natural"),
-            );
-          }
+          updateWood(branchVisual.mesh.geometry,split.proximal,split.proximalDistances,true);
+          if (split.distal.length >= 2) updateWood(branchVisual.doomed.geometry,split.distal,split.distalDistances,false);
         } else {
-          updateTubeGeometry(
-            branchVisual.mesh.geometry,
-            branch.points,
-            branch.radius,
-            branch.referenceNormal,
-            10, true,
-            shape && tubeSkin(shape, pointDistances(branch.restLengths, branch.points.length), "natural"),
-          );
+          updateWood(branchVisual.mesh.geometry,branch.points,pointDistances(branch.restLengths,branch.points.length),false);
+          if (!branchVisual.bark) attachStemSurface(branchVisual.mesh.geometry, branch);
         }
-        if (!isCutBranch) attachStemSurface(branchVisual.mesh.geometry, branch);
         if (branchVisual.blade) {
           updateBroadBladeGeometry(branchVisual.blade.mesh.geometry, branch, graph.seed,
             0, isCutBranch ? plan!.distance : branch.activeLength, this.naturalSurfaces());

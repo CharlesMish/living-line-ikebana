@@ -72,6 +72,8 @@ function transportedNormals(
 export interface TubeSkin {
   /** Stock material distance of each point from the branch's own base. */
   readonly distances: readonly number[];
+  /** Optional frames supplied in permanent stock coordinates for relief. */
+  readonly frames?: readonly {tangent: THREE.Vector3; normal: THREE.Vector3}[];
   radius(distance: number, angle: number): number;
   tone(distance: number): readonly [number, number, number];
   /** Far end: a fresh pale cut face, the plant's own closed end, or a growing point. */
@@ -88,8 +90,8 @@ function tubeData(
   capEnds = false,
   skin?: TubeSkin,
 ) {
-  const tangents = pointTangents(points);
-  const normalsAtPoints = transportedNormals(tangents, referenceNormal);
+  const tangents = skin?.frames?.map(f=>f.tangent) ?? pointTangents(points);
+  const normalsAtPoints = skin?.frames?.map(f=>f.normal) ?? transportedNormals(tangents, referenceNormal);
   const vertexCount = points.length * radialSegments + (capEnds ? 2 * (radialSegments + 1) : 0);
   const positions = new Float32Array(vertexCount * 3);
   const normals = new Float32Array(vertexCount * 3);
@@ -117,6 +119,13 @@ function tubeData(
         .normalize();
       const radius = skin ? Math.max(1e-4, skin.radius(distance, angle)) : baseRadius;
       const vertex = point.clone().addScaledVector(surfaceNormal, radius);
+      if (skin?.frames) {
+        // Use the local profile slope, independent of neighboring mesh rings.
+        const slope = (skin.radius(distance+.001,angle)-skin.radius(distance-.001,angle))/.002;
+        const around = (skin.radius(distance,angle+.01)-skin.radius(distance,angle-.01))/(.02*radius);
+        const azimuth = tangent.clone().cross(surfaceNormal);
+        surfaceNormal.addScaledVector(tangent,-slope).addScaledVector(azimuth,-around).normalize();
+      }
       // Longitudinal tone stays in the material frame; neither pruning nor a
       // changed number of points re-scales or re-seeds the remaining surface.
       const tone = 0.94 + 0.06 * Math.cos(angle * 3);

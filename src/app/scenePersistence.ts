@@ -134,9 +134,14 @@ export class SceneGardenStore {
 
 export function sceneStorageKeys(url: URL, workbench: boolean, vesselStudy?: string) {
   if (readMaterialStudy(url) === "white-pine") {
-    const edition = woodStudy(url) ? "ikebana-wood-study-v1" : "ikebana-white-pine-study-v1";
-    const prefix = `${edition}:${vesselStudy ?? "original"}:${workbench ? "workbench-" : ""}`;
-    return { studio: prefix + "studio-v2", garden: prefix + "garden-v2", telemetry: prefix + "telemetry-v1" };
+    const winter = woodStudy(url);
+    const edition = winter ? "ikebana-winter-bark-study-v1" : "ikebana-white-pine-study-v1";
+    const scope = `:${vesselStudy ?? "original"}:${workbench ? "workbench-" : ""}`;
+    const prefix = edition + scope;
+    // Read an earlier forms study only until this bowl has its own save.
+    const prior = "ikebana-wood-study-v1" + scope;
+    return { studio: prefix + "studio-v2", garden: prefix + "garden-v2", telemetry: prefix + "telemetry-v1",
+      ...(winter ? { legacyStudio: prior + "studio-v2", legacyGarden: prior + "garden-v2" } : {}) };
   }
   if (url.searchParams.get("combinedPreview") === "1") return { studio: "ikebana-integration-preview:studio-v2", garden: "ikebana-integration-preview:garden-v2", telemetry: "ikebana-integration-preview:telemetry-v1" };
   const prefix = vesselStudy ? `ikebana-web-alpha:vessel-study-v1:${vesselStudy}:${workbench ? "workbench-" : ""}` : `ikebana-web-alpha:${workbench ? "workbench-" : ""}`;

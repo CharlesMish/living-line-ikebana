@@ -368,6 +368,7 @@ export class IkebanaApp {
   constructor(root: HTMLElement, guestArrangements: readonly GuestArrangement[] = []) {
     this.root = root;
     if (!this.config.fresh && this.initialSaved) this.scene = this.initialSaved.scene;
+    else if (woodStudy(new URL(location.href))) this.scene = withBotanicalTones(this.scene, { "bare-branch": "wild-cherry" });
     this.config.vesselProfile = sceneProfile(this.scene);
     this.vesselAppearance = this.scene;
     this.loadWarning = this.store.error;
@@ -398,7 +399,7 @@ export class IkebanaApp {
     }
     const initial = this.loadInitialDocument(this.initialSaved);
     if (woodStudy(new URL(location.href))) {
-      document.title = "Living Line · Bare branch";
+      document.title = "Living Line · Winter bark";
       this.wood = new WoodStudy(root, this.abortController.signal,
         () => this.pauseForGarden(), () => {
           this.ui.setState({});
@@ -495,7 +496,7 @@ export class IkebanaApp {
     else this.botanicalTonesUI = new BotanicalTonesUI(this.root, this.scene.botanicalTones,
       () => { this.pauseForGarden(); this.ui.setState({ moreMenuOpen: false }); },
       botanicalTones => this.changeScene(withBotanicalTones(this.scene, botanicalTones)),
-      () => [...this.coordinator.getPresentationState().document.plants.values()].map(graph => graph.generatorVersion));
+      () => [...this.coordinator.getPresentationState().document.plants.values()].map(graph => graph.generatorVersion), Boolean(this.wood));
     if (this.vesselAppearanceUI) {
       this.vesselAppearanceUI.update(sceneProfile(this.scene).label, this.scene, this.scene.layoutId, !this.workingSession);
       return;

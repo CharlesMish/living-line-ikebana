@@ -31,12 +31,14 @@ export function attachStemSurface(geometry: THREE.BufferGeometry, branch: Branch
 
 /** Shading only: faint longitudinal fibers, anchored to the material frame.
  * Default-off. Lighting, roughness and silhouettes remain the accepted draw. */
-export function installStemSurface(material: THREE.MeshStandardMaterial, enabled: boolean) {
+export function installStemSurface(material: THREE.MeshStandardMaterial, enabled: boolean, barkFrame = false) {
   const strength = { value: enabled ? 0.075 : 0 };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.stemFiberStrength = strength;
-    shader.vertexShader = `attribute vec3 stemSurface; varying vec3 vStemSurface;\n${shader.vertexShader}`
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvStemSurface = stemSurface;");
+    const input = barkFrame ? "" : "attribute vec3 stemSurface;";
+    const coordinates = barkFrame ? "barkFrame.xyz" : "stemSurface";
+    shader.vertexShader = `${input} varying vec3 vStemSurface;\n${shader.vertexShader}`
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\nvStemSurface = ${coordinates};`);
     shader.fragmentShader = `uniform float stemFiberStrength; varying vec3 vStemSurface;\n${shader.fragmentShader}`
       .replace("#include <color_fragment>", `#include <color_fragment>
         float angle = atan(vStemSurface.y, vStemSurface.x);

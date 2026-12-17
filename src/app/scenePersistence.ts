@@ -1,6 +1,6 @@
 import { WHITE_PINE_VERSION } from "../core/japaneseWhitePine.ts";
 import type { MaterialStudy } from "../core/materialCatalog.ts";
-import { readMaterialStudy } from "./whitePineStudy.ts";
+import { readMaterialStudy, woodStudy } from "./whitePineStudy.ts";
 import { canonicalCameraPose, type CameraPose } from "./camera.ts";
 import { DEFAULT_SCENE, validateScene, type SceneSettings } from "./scene.ts";
 import { GARDEN_LIMIT, parseGarden, validateArrangement, validateEntry, type GardenEntry, type GardenStorage } from "./garden.ts";
@@ -134,7 +134,8 @@ export class SceneGardenStore {
 
 export function sceneStorageKeys(url: URL, workbench: boolean, vesselStudy?: string) {
   if (readMaterialStudy(url) === "white-pine") {
-    const prefix = `ikebana-white-pine-study-v1:${vesselStudy ?? "original"}:${workbench ? "workbench-" : ""}`;
+    const edition = woodStudy(url) ? "ikebana-wood-study-v1" : "ikebana-white-pine-study-v1";
+    const prefix = `${edition}:${vesselStudy ?? "original"}:${workbench ? "workbench-" : ""}`;
     return { studio: prefix + "studio-v2", garden: prefix + "garden-v2", telemetry: prefix + "telemetry-v1" };
   }
   if (url.searchParams.get("combinedPreview") === "1") return { studio: "ikebana-integration-preview:studio-v2", garden: "ikebana-integration-preview:garden-v2", telemetry: "ikebana-integration-preview:telemetry-v1" };

@@ -277,6 +277,11 @@ const CANONICAL_CAMERA: Record<CanonicalView, { position: Vec3; target: Vec3; up
   },
 };
 
+function sameCutting(a: PlantGraph, b: PlantGraph) {
+  return a.id === b.id && a.generatorVersion === b.generatorVersion
+    && a.seed === b.seed && a.specimen?.key === b.specimen?.key;
+}
+
 function branchGeometrySignature(branch: Branch) {
   const points = branch.points
     .map((point) => `${point.x.toPrecision(12)},${point.y.toPrecision(12)},${point.z.toPrecision(12)}`)
@@ -1552,6 +1557,10 @@ export class ThreeStudio {
   upsertGraph(graph: PlantGraph, hints: GraphUpdateHints = {}) {
     if (this.shadowWall) this.wallBoundsDirty = true;
     let visual = this.plants.get(graph.id);
+    if (visual && !sameCutting(visual.graph, graph)) {
+      this.removeGraph(graph.id);
+      visual = undefined;
+    }
     if (!visual) {
       visual = this.createPlantVisual(graph, false);
       this.plants.set(graph.id, visual);
@@ -1726,7 +1735,7 @@ export class ThreeStudio {
       return;
     }
 
-    if (!this.pendingPlant || this.pendingPlant.graph.id !== graph.id) {
+    if (!this.pendingPlant || !sameCutting(this.pendingPlant.graph, graph)) {
       if (this.pendingPlant) {
         this.pendingRoot.remove(this.pendingPlant.group);
         disposeObject(this.pendingPlant.group);

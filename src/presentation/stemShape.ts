@@ -47,6 +47,7 @@ const SUCCULENT: StemCharacter = Object.freeze({ tipRatio: 0.7, power: 1.6, wave
 const CHARACTERS: Readonly<Record<string, StemCharacter>> = Object.freeze({
   "one-branch-v1": WOODY,
   "bare-branch-v1": WOODY,
+  "bare-branch-v2": WOODY,
   "japanese-white-pine-v1": WOODY,
   "berry-twig-v1": WOODY,
   "lobed-leaf-v1": Object.freeze({ ...WOODY, tipRatio: 0.42, collar: 0.16 }),
@@ -90,6 +91,11 @@ const stockCache = new Map<string, ReadonlyMap<string, BranchStock>>();
  * result is cached by identity. Unknown generators fall back to active length.
  */
 function branchStock(graph: PlantGraph): ReadonlyMap<string, BranchStock> {
+  if (graph.specimen) {
+    const stock = new Map<string, BranchStock>();
+    for (const [id, length] of Object.entries(graph.specimen.lengths)) stock.set(id, { length, tip: "pointed" });
+    return stock;
+  }
   const key = `${graph.generatorVersion}|${graph.id}|${graph.seed}`;
   const cached = stockCache.get(key);
   if (cached) return cached;
@@ -176,6 +182,7 @@ function buildShape(graph: PlantGraph, branch: Branch, stock: ReadonlyMap<string
   const collars = [...graph.branches.values()]
     .filter((child) => child.parentId === branch.id && !stock.get(child.id)?.continuesAxis)
     .map((child) => child.parentDistance);
+  if (graph.specimen) collars.sort((a, b) => a - b);
   const collarWidth = Math.max(2.5 * baseRadius, 0.16);
   // Uncut growing tips close over their last stretch of stock.
   const closeLength = Math.min(0.35 * stockLength, Math.max(4 * baseRadius, 0.12));

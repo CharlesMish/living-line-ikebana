@@ -8,7 +8,7 @@ import {
   serializePlantGraph,
   translatePlantBase,
   translatePendingGraph,
-  validatePlantGraph,
+  validSeatReservation,
   type CutPlan,
   type PlantGraph,
   type Vec3,
@@ -87,12 +87,7 @@ export function createBotanicalTransactionAdapters<Camera, CameraInput>(
       prune: input => Number.isFinite(input.materialDistance),
       camera: camera.validateInput,
     },
-    validateInsertReservation: (reservation) =>
-      reservation.plantId === `plant-${reservation.ordinal}` &&
-      reservation.seed === ((7301 + reservation.ordinal * 977) >>> 0) &&
-      reservation.graph.id === reservation.plantId &&
-      reservation.graph.seed === reservation.seed &&
-      validatePlantGraph(reservation.graph).length === 0,
+    validateInsertReservation: validSeatReservation,
     placePending: (snapshot, _spec, input) => ({
       // Validity is presentation feedback, not a reason to pin an invalid ghost
       // to the field rim. A valid location is already inside the usable radius

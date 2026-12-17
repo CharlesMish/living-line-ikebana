@@ -9,10 +9,9 @@ import {
   previewPrune,
   sampleBranch,
   serializePlantGraph,
-  successfulSeatIdentity,
   translatePendingGraph,
   translatePlantBase,
-  validatePlantGraph,
+  validSeatReservation,
   type CutPlan,
   type PlantGraph,
   type Vec3,
@@ -108,15 +107,6 @@ export function createDomainAdapters(prevention?: StemPrevention, profile?: Vess
     updateCamera(_camera, _spec, input) {
       return cloneCameraPose(input.pose);
     },
-    validateInsertReservation(reservation) {
-      const expected = successfulSeatIdentity(reservation.ordinal);
-      return (
-        expected.id === reservation.plantId
-        && expected.seed === reservation.seed
-        && reservation.graph.id === reservation.plantId
-        && reservation.graph.seed === reservation.seed
-        && validatePlantGraph(reservation.graph).length === 0
-      );
-    },
+    validateInsertReservation: validSeatReservation,
   };
 }

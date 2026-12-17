@@ -331,6 +331,10 @@ try {
   if (process.env.LIVING_LINE_CRAFT === "1") {
     const options = withPlaceBake(html, "2").replace("globalThis.__LL_PLACE__", "globalThis.__LL_WHITE_PINE_STUDY__=true;globalThis.__LL_PLACE__");
     await writeFile(path.join(distributionDirectory, "living-line-craft.html"), options, "utf8");
+    if (process.env.LIVING_LINE_WOOD === "1") {
+      const study = options.replace("globalThis.__LL_WHITE_PINE_STUDY__=true;", "globalThis.__LL_WHITE_PINE_STUDY__=true;globalThis.__LL_WOOD__=true;");
+      await writeFile(path.join(distributionDirectory, "Living-Line-Bare-Branch.html"), study, "utf8");
+    }
   }
   const requested = process.env.LIVING_LINE_PLACE ?? "";
   const names = requested === "all" ? Object.keys(PLACE_FILES) : requested ? [requested] : [];

@@ -114,6 +114,7 @@ export interface UIBindings {
 }
 
 export interface CreateUIBindingsOptions {
+  wood?: import("./woodStudy.ts").WoodStudy;
   root?: HTMLElement;
   initialState?: Partial<UIState>;
   search?: string;
@@ -498,6 +499,7 @@ export function createUIBindings(options: CreateUIBindingsOptions = {}): UIBindi
     }
     syncReedStock(currentState.selectedMaterialId === "reed", currentState.reedStock, currentState.nextMixedReed, currentState.nextStockOrdinal,
       currentState.trayEnabled, currentState.trayDragging);
+    options.wood?.sync(currentState.selectedMaterialId === "bare-branch", currentState.trayEnabled, currentState.trayDragging);
     if (placeTap) {
       const ready = currentState.placeReady;
       const label = sourceCard.querySelector(".material-name")?.textContent?.trim() || "cutting";

@@ -1,3 +1,5 @@
+import { WoodStudy, woodName } from "./woodStudy.ts";
+import { woodStudy } from "./whitePineStudy.ts";
 import { bindStudioTour } from "./studioTour.ts";
 import { pairedRings, acquireRing } from "../core/pairedBend.ts";
 import { bindReedLesson, type ReedPrompt } from "./reedLesson.ts";
@@ -287,6 +289,7 @@ function clonePlain<T>(value: T): T {
 export class IkebanaApp {
   private readonly root: HTMLElement;
   private readonly ui: UIBindings;
+  private readonly wood?: WoodStudy;
   private readonly canvas: HTMLCanvasElement;
   private studio: ThreeStudio;
   private readonly config = readExperimentConfig();
@@ -393,13 +396,24 @@ export class IkebanaApp {
       document.title = "Living Line · Japanese white pine study";
       installWhitePineCard(root);
     }
+    const initial = this.loadInitialDocument(this.initialSaved);
+    if (woodStudy(new URL(location.href))) {
+      document.title = "Living Line · Bare branch";
+      this.wood = new WoodStudy(root, this.abortController.signal,
+        () => this.pauseForGarden(), () => {
+          this.ui.setState({});
+          this.ui.setStatus("Drag the branch to the pins, or tap it to place.");
+        });
+      this.wood.stock.follow(initial.plants.values());
+    }
     this.ui = createUIBindings({
+      wood: this.wood,
       root,
       placeTap: this.config.placeTap,
       initialState: {
         bendVariant: uiVariant(this.bendVariant),
         bendStationsMode: this.bendStationsMode,
-        selectedMaterialId: this.config.materialStudy === "white-pine" ? WHITE_PINE_ID : getMaterialDefinitions()[0]?.materialId ?? "flowering-branch",
+        selectedMaterialId: this.wood ? "bare-branch" : this.config.materialStudy === "white-pine" ? WHITE_PINE_ID : getMaterialDefinitions()[0]?.materialId ?? "flowering-branch",
       },
     });
     bindStudioTour(root, this.abortController.signal, () => { this.pauseForGarden(); this.ui.setState({ moreMenuOpen: false }); }, () => this.startReedPractice());
@@ -421,7 +435,6 @@ export class IkebanaApp {
     this.ui.studio.append(this.canvas);
     this.studio = this.createStudio();
 
-    const initial = this.loadInitialDocument(this.initialSaved);
     this.replaceCoordinator(initial.plants, initial.successfulPlantOrdinal);
     if (!this.config.fresh && this.initialSaved) { this.restoreCamera(this.initialSaved.camera); this.cameraIsFree = true; }
     this.gardenUI = new GardenUI(root, new SceneGardenStore(this.storageKeys.garden, this.storageKeys.legacyGarden, undefined, this.config.materialStudy), {
@@ -540,6 +553,7 @@ export class IkebanaApp {
         ? "Saved work could not be opened."
         : this.bendStationsMode === "excluded"
           ? "Bend stations stay off while touch bend is active."
+          : this.wood ? (this.restored ? "Your study bowl is here." : "Bare branch · Choose a form or place the branch.")
           : this.config.materialStudy === "white-pine"
             ? (this.restored ? "Your pine study bowl is here." : "White pine study · Place a cutting in this separate bowl.")
             : this.restored ? "Your arrangement is here." : "Place a cutting.",
@@ -559,6 +573,7 @@ export class IkebanaApp {
       this.startReedPractice();
       this.setReedPrompt("bend");
     }
+    if (this.wood && !this.config.workbench && !this.restored && !this.loadWarning && !this.reedPractice && !document.querySelector("dialog[open]")) this.wood.open();
     if (new URL(location.href).searchParams.get("test") === "1") this.installTestBridge();
   }
 
@@ -2375,6 +2390,9 @@ export class IkebanaApp {
   private preventDefault = (event: Event) => event.preventDefault();
 
   private prepareMaterialInsertion(materialId: string) {
+    if (materialId === "bare-branch" && this.wood?.habit) {
+      return this.wood.stock.reserve(this.wood.habit, this.coordinator.getDebugState().successfulPlantOrdinal + 1);
+    }
     const stock = this.ui?.state?.reedStock;
     if (materialId === "reed" && stock) {
       const specimen = stock === "mixed" ? nextMixedReed(this.coordinator.getPresentationState().document.plants.values()) : stock;
@@ -2427,6 +2445,7 @@ export class IkebanaApp {
     if (!this.coordinator || this.disposed) return;
     const presentation = this.coordinator.getPresentationState();
     const debug = this.coordinator.getDebugState();
+    if (!this.workingSession && !this.reedPractice) this.wood?.stock.follow(presentation.document.plants.values());
     const displayGraphs = new Map(presentation.document.plants);
     if (
       presentation.active
@@ -2494,7 +2513,7 @@ export class IkebanaApp {
         : facing?.kind === "leaf" ? "leaf" : null,
       canUndo: !this.workingSession && this.coordinator.canUndo(),
       canRemove: !this.workingSession && debug.posture === "arrange" && Boolean(selectedPlantId),
-      selectedCuttingName: selectedGraph ? getMaterialDefinitions(this.config?.materialStudy).find(material => material.generator.generatorVersion === selectedGraph.generatorVersion)?.materialId.replaceAll("-", " ") ?? "cutting" : null,
+      selectedCuttingName: selectedGraph?.specimen ? woodName(selectedGraph.specimen.habit) : selectedGraph ? getMaterialDefinitions(this.config?.materialStudy).find(material => material.generator.generatorVersion === selectedGraph.generatorVersion)?.materialId.replaceAll("-", " ") ?? "cutting" : null,
       bendStationsMode: this.bendStationsMode,
       pairedBend: rings.length === 2,
       bendStationChoices: showStationChoices ? stations.map((station) => station.id) : [],

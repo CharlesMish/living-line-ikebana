@@ -33,7 +33,8 @@ export interface Organ {
 }
 
 export interface PlantGraph {
-  schemaVersion: typeof SCHEMA_VERSION;
+  schemaVersion: typeof SCHEMA_VERSION | 2;
+  specimen?: import("./specimen.ts").Specimen;
   generatorVersion: GeneratorVersion;
   id: string;
   seed: number;
@@ -50,7 +51,8 @@ export interface CanonicalBranch extends Omit<Branch, "points" | "referenceNorma
 export interface CanonicalOrgan extends Organ {}
 
 export interface CanonicalPlantGraph {
-  schemaVersion: typeof SCHEMA_VERSION;
+  schemaVersion: typeof SCHEMA_VERSION | 2;
+  specimen?: import("./specimen.ts").Specimen;
   generatorVersion: GeneratorVersion;
   id: string;
   seed: number;

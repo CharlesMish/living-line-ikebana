@@ -1,3 +1,5 @@
+import { successfulSeatIdentity } from "./generator.ts";
+import { readSpecimen } from "./specimen.ts";
 import { EDIT_COORDINATE_LIMIT } from "./finite.ts";
 import { PLANT_IMPORT_LIMITS } from "./graphLimits.ts";
 import { ATTACHMENT_TOLERANCE, sampleBranch } from "./arcLength.ts";
@@ -14,7 +16,8 @@ export const validatePlantGraph = (graph: PlantGraph, tolerance = 1e-8): Validat
   const inGeometryRange = (value: number): boolean => Number.isFinite(value) && Math.abs(value) <= EDIT_COORDINATE_LIMIT;
   const branchKinds = new Set(["trunk", "lateral", "twig", "petiole", "pedicel"]);
   const organKinds = new Set(["leaf", "bloom", "bud", "berry", "seedpod"]);
-  if (graph.schemaVersion !== 1) issue(issues, "schemaVersion", "must be 1");
+  try { readSpecimen(graph, graph.specimen); }
+  catch { issue(issues, "specimen", "invalid specimen or graph version"); }
   if (!isSupportedGeneratorVersion(graph.generatorVersion)) {
     issue(issues, "generatorVersion", "must be a supported generator version");
   }
@@ -150,3 +153,13 @@ export const assertValidPlantGraph = (graph: PlantGraph, tolerance = 1e-8): void
     throw new Error(`Invalid plant graph:\n${issues.map(({ path, message }) => `- ${path}: ${message}`).join("\n")}`);
   }
 };
+
+/** Ordinary stock keeps its ordinal seed. A versioned specimen carries its
+ * own validated seed and stable part keys before it receives a seat. */
+export function validSeatReservation(r: { ordinal: number; plantId: string; seed: number; graph: PlantGraph }) {
+  if (!Number.isSafeInteger(r.ordinal) || r.ordinal < 1) return false;
+  const expected = successfulSeatIdentity(r.ordinal);
+  return expected.id === r.plantId && r.graph.id === r.plantId && r.graph.seed === r.seed
+    && (r.graph.specimen !== undefined || expected.seed === r.seed)
+    && validatePlantGraph(r.graph).length === 0;
+}

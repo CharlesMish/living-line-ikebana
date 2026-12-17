@@ -1329,3 +1329,46 @@ noscript {
 #studio-tour small { display: block; margin-top: .4rem; }
 #studio-tour button:disabled { opacity: .5; }
 .app-shell[data-garden-viewing="true"] #tour-practice, .app-shell[data-garden-viewing="true"] #studio-tour footer { display: none; }
+
+/* The branch sheet belongs to the opt-in wood study. */
+#wood-open { padding: .35rem .65rem; min-height: 44px; background: var(--paper-solid); border: 1px solid var(--line); border-radius: .7rem; }
+.source-and-stock:has(#wood-open:not([hidden])) {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: .25rem; min-width: 0;
+}
+.wood-profile { width: 2.5rem; height: 2.6rem; color: #51382b; }
+#wood-study {
+  padding: clamp(.85rem, 3vw, 2rem); border: 1px solid var(--line); box-shadow: var(--shadow);
+  color: var(--ink); background: #f8f5eb; width: min(46rem, 96vw); max-height: 94dvh; border-radius: 1.1rem;
+}
+#wood-study::backdrop { background: rgb(44 46 35 / .25); backdrop-filter: blur(4px); }
+.wood-header, .wood-footer { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.wood-header span, .wood-options span { text-transform: uppercase; font: 600 .68rem/1.4 system-ui; letter-spacing: .14em; color: #805441; }
+.wood-header h1 { font: 400 clamp(1.65rem, 4vw, 2.35rem)/1.25 Georgia,serif; letter-spacing: -.035em; margin: .25rem 0 0; }
+.wood-options { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(.25rem,1vw,.7rem); margin: 1.25rem 0 .65rem; }
+.wood-options button {
+  display: grid; grid-template-rows: auto auto 1fr auto; border: 1px solid var(--line); padding: .85rem .3rem;
+  background: #f2ede0; border-radius: .55rem; text-align: center; min-width: 0; color: #47352a;
+}
+.wood-options button:hover { background: #ebe6d6; }
+.wood-options button[aria-pressed="true"] { background: #e7ecdc; border-color: var(--moss); box-shadow: 0 0 0 1px var(--moss); }
+.wood-options svg { display: block; width: 100%; height: min(36dvh, 14rem); }
+.wood-options i { border-bottom: 1px solid var(--line); margin-bottom: .7rem; }
+.wood-options strong { font: 400 clamp(1rem, 2.6vw, 1.3rem)/1.18 Georgia,serif; text-wrap: balance; }
+.wood-options small, #wood-study p { font: .82rem/1.4 system-ui; color: #565c50; margin: .4rem 0 0; }
+.wood-footer button { border: 0; padding: .25rem; min-height: 44px; background: transparent; color: var(--moss-dark); font: 500 .9rem system-ui; }
+.wood-footer button[aria-pressed="true"] { text-decoration: underline; text-underline-offset: .24em; }
+#wood-study p { border-top: 1px solid var(--line); padding-top: .9rem; }
+@media (max-width: 960px) {
+  .material-card:has(.wood-profile) { grid-template-columns: minmax(0, 1fr); }
+  .material-card:has(.wood-profile) :is(.material-grip,.wood-profile) { display: none; }
+}
+@media (max-width: 640px) {
+  .material-dock:has(#wood-open:not([hidden])) { flex-basis: 100%; }
+  .wood-options svg { height: 32vw; }
+  .wood-options small { display: none; }
+  #wood-open { font-size: .85rem; padding: .2rem .4rem; }
+}
+@media (max-width: 480px) {
+  .app-shell[data-place-tap="true"] .source-and-stock:has(#wood-open:not([hidden])) { grid-column: 1; grid-row: 2; }
+  .app-shell[data-place-tap="true"] .source-and-stock:has(#wood-open:not([hidden])) .material-card { grid-column: 1; grid-row: 1; }
+}

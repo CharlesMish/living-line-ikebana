@@ -46,7 +46,7 @@ export const BOTANICAL_FAMILIES = [
   { id: "lantern-spray", label: "Lantern spray", versions: ["lantern-spray-v1", "lantern-spray-v2"], tones: [natural,
     tone("persimmon", "Warm persimmon", { bloom: 0xd4573b }),
     tone("celadon", "Pale celadon", { bloom: 0xc5d9b2 })] },
-  { id: "bare-branch", label: "Bare branch", versions: ["bare-branch-v1"], more: true, tones: [natural,
+  { id: "bare-branch", label: "Bare branch", versions: ["bare-branch-v1", "bare-branch-v2"], more: true, tones: [natural,
     tone("walnut", "Warm walnut", { branches: wood(0x604535, 0x715240, 0x80614c) }),
     tone("silver", "Weathered silver", { branches: wood(0x79786b, 0x888577, 0x95907f) })] },
   { id: "leafy-shoot", label: "Leafy shoot", versions: ["leafy-shoot-v1"], more: true, tones: [natural,

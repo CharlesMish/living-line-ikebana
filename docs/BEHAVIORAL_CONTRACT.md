@@ -154,6 +154,8 @@ and the structural-stem/handle fallback retain their existing behavior.
 
 ## 6. Persistence and recovery
 
+The public Quiet Greens studio writes under `ikebana-greens-study-v1:original:`. The working bowl and Garden each fall back independently to the previous public keys on the same host. On cmish.dev these are the white pine craft v2 keys. On GitHub Pages these are the ordinary v2 then v1 keys. Earlier keys are read-only. An empty or invalid newer document never causes an older document to take its place. The following ordinary keys still apply to the baseline build.
+
 - Local storage key: `ikebana-web-alpha:studio-v2`; studio-v1 is a preserved read-only fallback.
 - Payload version: `storageVersion: 2` with `savedAt`, `nextSuccessfulOrdinal`, and canonical plants.
 - Autosave v2 contains committed canonical graphs, the next successful ordinal, the committed camera, and a versioned presentation scene. It excludes renderer objects, live previews, pending graphs, pointer ownership, hit candidates, camera tweens, and gesture state.

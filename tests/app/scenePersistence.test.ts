@@ -178,3 +178,47 @@ test("winter wood reads a prior forms study only in the matching scope and write
   assert.notEqual(sceneStorageKeys(new URL("https://example.test?wood=1"),true).legacyStudio,keys.legacyStudio);
   assert.notEqual(sceneStorageKeys(new URL("https://example.test?wood=1"),false,"long-bed").legacyGarden,keys.legacyGarden);
 });
+
+test("public Quiet Greens reads each predecessor without overwriting it or reviving cleared work", () => {
+  for (const [href, prefix, version] of [
+    ["https://cmish.dev/play/living-line", "ikebana-white-pine-study-v1:original:", 2],
+    ["https://charlesmish.github.io/living-line-ikebana/", "ikebana-web-alpha:", 2],
+    ["https://charlesmish.github.io/living-line-ikebana/", "ikebana-web-alpha:", 1],
+  ] as const) {
+    const url = new URL(href + "?greens=1");
+    const keys = sceneStorageKeys(url, false);
+    const storage = memory();
+    const bowl = version === 1 ? legacyStudio : JSON.stringify({storageVersion:2, savedAt:entry.keptAt, nextSuccessfulOrdinal:2, plants, scene, camera});
+    const book = version === 1 ? legacyGarden : JSON.stringify({gardenVersion:2, entries:[{...entry,arrangement:{...entry.arrangement, scene, camera}}]});
+    storage.items.set(prefix+"studio-v"+version,bowl);
+    storage.items.set(prefix+"garden-v"+version,book);
+    const studio = new SceneCommittedStore(keys.studio,keys.legacyStudio,()=>({scene,camera}),storage);
+    const garden = new SceneGardenStore(keys.garden,keys.legacyGarden,storage);
+    assert.deepEqual(studio.load()?.plants,plants);
+    assert.equal(garden.load().entries[0].id,entry.id);
+    assert.equal(garden.exportRaw(),book);
+    assert.deepEqual(storage.writes,[]);
+    studio.clear();
+    garden.remove(entry.id);
+    assert.deepEqual(studio.load()?.plants,[]);
+    assert.deepEqual(garden.load().entries,[]);
+    assert.equal(storage.getItem(prefix+"studio-v"+version),bowl);
+    assert.equal(storage.getItem(prefix+"garden-v"+version),book);
+    assert.equal(sceneStorageKeys(url,true).legacyStudio,undefined);
+    assert.equal(sceneStorageKeys(url,false,"long-bed").legacyGarden,undefined);
+  }
+});
+
+test("a newer unreadable Pages bowl blocks fallback and concurrent upgrades fail closed", () => {
+  const keys = sceneStorageKeys(new URL("https://charlesmish.github.io/living-line-ikebana/?greens=1"),false);
+  const storage = memory();
+  storage.items.set("ikebana-web-alpha:studio-v1",legacyStudio);
+  const studio = new SceneCommittedStore(keys.studio,keys.legacyStudio,()=>({scene,camera}),storage);
+  assert.deepEqual(studio.load()?.plants,plants);
+  storage.items.set("ikebana-web-alpha:studio-v2","broken");
+  assert.equal(studio.save(2,plants),false);
+  assert.equal(studio.load(),null);
+  assert.equal(studio.error,true);
+  assert.equal(studio.save(2,plants),false);
+  assert.deepEqual(storage.writes,[]);
+});

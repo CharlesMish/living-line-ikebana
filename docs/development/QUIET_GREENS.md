@@ -1,6 +1,6 @@
 # Quiet greens
 
-This opt-in studio extends the integrated craft edition and the [Berry twig study](BERRY_TWIG.md). The nine growth habits share the existing seat, editing, photograph and Garden rules. The published tray defaults are unchanged.
+This studio extends the integrated craft edition and the [Berry twig study](BERRY_TWIG.md). The nine growth habits share the existing seat, editing, photograph and Garden rules. The studio is the public entry on cmish.dev and GitHub Pages.
 
 ## In the studio
 
@@ -18,7 +18,7 @@ Open the standalone studio below or use `?greens=1` during development. Choose a
 | | Crosswind | 12901 | Six discs on a leaning stem |
 | | Last Light | 12902 | Two discs and five spent stalks |
 
-The original shoot, fern and spray remain available below each set of drawings. Materials still offers Bare branch and Berry twig with their respective forms. Botanical tones apply across a family. The new edition has its own working bowl and Garden. Import older work using a Garden backup. Earlier builds may reject backups containing the new generator versions.
+The original shoot, fern and spray remain available below each set of drawings. Materials still offers Bare branch and Berry twig with their respective forms. Botanical tones apply across a family. The new edition has its own working bowl and Garden. Each public entry reads its previous local bowl and Garden until you save new work there. The earlier keys remain untouched. Transfer work between sites or from a standalone using a Garden backup. Earlier builds may reject backups containing the new generator versions.
 
 ## What is preserved
 

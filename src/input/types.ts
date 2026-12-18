@@ -31,7 +31,7 @@ export type TransactionKind =
   | "camera";
 
 export type GraphCommitKind = Exclude<TransactionKind, "camera">;
-export type RecoveryOperation = "undo" | "remove" | "turn";
+export type RecoveryOperation = "undo" | "remove" | "turn" | "twist";
 
 export interface OperationInputMap {
   insert: unknown;

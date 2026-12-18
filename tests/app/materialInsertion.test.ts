@@ -346,7 +346,7 @@ test("cancelled nodding-flower insertion consumes no ordinal and writes no save"
   }, { onAutosave: event => saves.push(event) });
   const prepared = prepareMaterialInsertionForApp("nodding-flower", 0);
   assert.ok(prepared.ok);
-  assert.equal(prepared.graph.generatorVersion, "nodding-flower-v2");
+  assert.equal(prepared.graph.generatorVersion, "nodding-flower-v3");
   coordinator.beginInsert("cancel-nod", reservationFrom(prepared), {}, { base: BASE, valid: true });
   coordinator.pointerCancel("cancel-nod");
   assert.equal(coordinator.getDebugState().successfulPlantOrdinal, 0);
@@ -357,7 +357,7 @@ test("cancelled nodding-flower insertion consumes no ordinal and writes no save"
   assert.equal(coordinator.getDebugState().successfulPlantOrdinal, 1);
   assert.equal(saves.length, 1);
   const seated = coordinator.getDocumentSnapshot().plants.get("plant-1");
-  assert.equal(seated.generatorVersion, "nodding-flower-v2");
+  assert.equal(seated.generatorVersion, "nodding-flower-v3");
   assert.deepEqual(validatePlantGraph(seated), []);
 });
 

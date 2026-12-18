@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import * as THREE from "three";
 import { readExperimentConfig } from "../../src/app/config.ts";
-import { bendBranch, createFloweringBranch, pruneBranch, toCanonicalPlantGraph } from "../../src/core/index.ts";
+import { createNoddingFlowerV2, bendBranch, createFloweringBranch, pruneBranch, toCanonicalPlantGraph } from "../../src/core/index.ts";
 import { prepareMaterialInsertion } from "../../src/core/materialCatalog.ts";
 import type { Branch, PlantGraph } from "../../src/core/types.ts";
 import { ThreeStudio } from "../../src/presentation/ThreeStudio.ts";
@@ -192,4 +192,26 @@ test("the baseline surface draw leaves leaves exactly as authored, and the URL s
   assert.equal(JSON.stringify(toCanonicalPlantGraph(graph)), snapshot, "no surface draw touches the graph");
   assert.equal(readExperimentConfig(new URL("https://example.test/?surface=baseline")).surfaceDraw, "baseline");
   assert.equal(readExperimentConfig(new URL("https://example.test/?surface=chrome")).surfaceDraw, undefined);
+});
+
+
+test("both nodding-axis joints meet at stock width even after cutting the upper neck", () => {
+  for (const seed of [8278, 9255, 10232]) {
+    const graph = createNoddingFlowerV2("plant-1", seed, BASE);
+    for (const [parentId, childId] of [[":stem", ":neck"], [":neck", ":flower-stalk"]]) {
+      const parent = graph.branches.get(graph.id + parentId)!, child = graph.branches.get(graph.id + childId)!;
+      const pre = stemShapes(graph), a = pre.get(parent.id)!, b = pre.get(child.id)!;
+      assert.equal(tubeSkin(a, [], "natural").endCap, "closed", "no spike projects into a continuous joint");
+      for (let i = 0; i < 10; i++) {
+        const az = 2 * Math.PI * i / 10;
+        assert.ok(Math.abs(a.radiusAt(parent.activeLength, az) - child.radius) < 1e-9);
+        assert.ok(Math.abs(b.radiusAt(0, az) - child.radius) < 1e-9);
+      }
+      const distance = parent.activeLength - .03;
+      const pruned = pruneBranch(graph, parent.id, distance);
+      const kept = stemShapes(pruned).get(parent.id)!;
+      assert.equal(tubeSkin(kept, [], "natural").endCap, "cut");
+      assert.equal(kept.radiusAt(distance, .6), a.radiusAt(distance, .6));
+    }
+  }
 });

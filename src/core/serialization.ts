@@ -1,3 +1,4 @@
+import { readSpecimen } from "./specimen.ts";
 import { EDIT_COORDINATE_LIMIT } from "./finite.ts";
 import { countPlantImportRecords } from "./graphLimits.ts";
 import { cloneVec3 } from "./math.ts";
@@ -41,7 +42,9 @@ export const toCanonicalPlantGraph = (graph: PlantGraph): CanonicalPlantGraph =>
   if (!isSupportedGeneratorVersion(graph.generatorVersion)) {
     throw new TypeError(`Unsupported generatorVersion ${graph.generatorVersion}`);
   }
+  const specimen = readSpecimen(graph, graph.specimen);
   return {
+    ...(specimen ? { specimen } : {}),
     schemaVersion: graph.schemaVersion,
     generatorVersion: graph.generatorVersion,
     id: graph.id,
@@ -141,7 +144,7 @@ const decodeOrgan = (value: unknown, index: number): Organ => {
 
 export const fromCanonicalPlantGraph = (value: unknown): PlantGraph => {
   const record = asRecord(value, "plant graph");
-  if (record.schemaVersion !== SCHEMA_VERSION) throw new TypeError(`Unsupported schemaVersion ${String(record.schemaVersion)}`);
+  if (record.schemaVersion !== SCHEMA_VERSION && record.schemaVersion !== 2) throw new TypeError(`Unsupported schemaVersion ${String(record.schemaVersion)}`);
   const generatorVersion = asString(record.generatorVersion, "generatorVersion");
   if (!isSupportedGeneratorVersion(generatorVersion)) {
     throw new TypeError(`Unsupported generatorVersion ${generatorVersion}`);
@@ -155,8 +158,8 @@ export const fromCanonicalPlantGraph = (value: unknown): PlantGraph => {
   const organs = record.organs.map(decodeOrgan);
   if (new Set(branches.map(({ id }) => id)).size !== branches.length) throw new TypeError("branch IDs must be unique");
   if (new Set(organs.map(({ id }) => id)).size !== organs.length) throw new TypeError("organ IDs must be unique");
-  return {
-    schemaVersion: SCHEMA_VERSION,
+  const graph: PlantGraph = {
+    schemaVersion: record.schemaVersion,
     generatorVersion,
     id: asString(record.id, "id"),
     seed,
@@ -164,6 +167,9 @@ export const fromCanonicalPlantGraph = (value: unknown): PlantGraph => {
     branches: new Map(branches.map((branch) => [branch.id, branch])),
     organs: new Map(organs.map((organ) => [organ.id, organ])),
   };
+  const specimen = readSpecimen(graph, record.specimen);
+  if (specimen) graph.specimen = specimen;
+  return graph;
 };
 
 export const deserializePlantGraph = (input: string | unknown): PlantGraph =>

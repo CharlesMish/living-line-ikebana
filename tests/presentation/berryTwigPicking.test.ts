@@ -131,7 +131,7 @@ test("a removed cluster hides its berries without adding a mesh", () => {
   assert.ok(intact.triangles < spray.triangles, `berry triangles ${intact.triangles} should stay under a six-tuft spray ${spray.triangles}`);
   assert.deepEqual(
     { intactDraws: intact.visibleDraws, intactTriangles: intact.triangles, prunedDraws: after.visibleDraws, prunedTriangles: after.triangles },
-    { intactDraws: 22, intactTriangles: 2992, prunedDraws: 16, prunedTriangles: 2148 },
+    { intactDraws: 22, intactTriangles: 5044, prunedDraws: 16, prunedTriangles: 3516 },
   );
   let stressDraws = 0;
   let stressTriangles = 0;
@@ -142,6 +142,6 @@ test("a removed cluster hides its berries without adding a mesh", () => {
     stressTriangles += sample.triangles;
   }
   assert.equal(stressDraws, 273);
-  // 12×8 fruit replaces the 8×6 sphere: +88 triangles per shown berry, draws unchanged.
-  assert.equal(stressTriangles, 37004);
+  // 18×12 fruit adds 228 triangles per shown berry over 12×8, with the same draws.
+  assert.equal(stressTriangles, 62768);
 });

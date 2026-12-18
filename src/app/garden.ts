@@ -33,12 +33,17 @@ export function validateArrangement(value: unknown, maxPlants = 64): Arrangement
     || !Array.isArray(source.plants) || source.plants.length > maxPlants) throw new Error("Invalid arrangement.");
   assertArrangementImportSize(source.plants);
   const ids = new Set<string>();
+  const specimens = new Set<string>();
   const plants = source.plants.map((plant) => {
     const graph = fromCanonicalPlantGraph(plant);
     assertValidPlantGraph(graph);
     const match = /^plant-([1-9]\d*)$/.exec(graph.id);
     if (!match || Number(match[1]) > (ordinal as number) || ids.has(graph.id)) throw new Error("Invalid plant identity or insertion ordinal.");
     ids.add(graph.id);
+    if (graph.specimen) {
+      if (specimens.has(graph.specimen.key)) throw new Error("Duplicate cutting in this bowl.");
+      specimens.add(graph.specimen.key);
+    }
     return toCanonicalPlantGraph(graph);
   }).sort((a, b) => a.id.localeCompare(b.id));
   const camera = record(source.camera);

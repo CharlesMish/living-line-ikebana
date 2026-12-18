@@ -20,7 +20,7 @@ export class BotanicalTonesUI {
 
   constructor(private readonly root: HTMLElement, current: BotanicalTones | undefined,
     beforeOpen: () => void, change: (tones: BotanicalTones | undefined) => void,
-    private readonly inBowl: () => readonly string[] = () => []) {
+    private readonly inBowl: () => readonly string[] = () => [], private readonly winter = false) {
     this.button.type = "button"; this.button.id = "botanical-tones-open";
     this.button.setAttribute("aria-haspopup", "dialog");
     this.button.innerHTML = "Botanical tones<span>Flowers, leaves and bark</span>";
@@ -37,8 +37,9 @@ export class BotanicalTonesUI {
       <details class="botanical-tones-other"><summary id="botanical-tones-more-title">Other cuttings</summary>
         <p class="panel-note">These materials are not in your bowl. Their colors will be ready when you add them.</p>
         <div class="botanical-tones-grid" id="botanical-tones-more"></div></details>
-      <p class="panel-note">Small samples show the material colors; light and Photograph finish affect the final look. Reed and arching trailer keep their original greens.</p>
+      <p class="panel-note">The samples show each color in flat light. Lighting and Photograph settings affect the final look. Reed and arching trailer keep their original greens.</p>
       <button type="button" id="botanical-tones-reset">Reset all to Natural</button>`;
+    if (winter) this.dialog.querySelector("#botanical-tones-reset")!.textContent = "Reset all to defaults";
     const options = { signal: this.abort.signal };
     for (const family of BOTANICAL_FAMILIES) {
       const element = document.createElement("section");
@@ -59,7 +60,7 @@ export class BotanicalTonesUI {
         button.setAttribute("aria-label", `${family.label}: ${item.label}`);
         button.setAttribute("aria-pressed", "false");
         button.addEventListener("click", () => {
-          if (this.editable && item.id !== (this.current?.[family.id] ?? "natural")) {
+          if (this.editable && item.id !== this.selection(family.id)) {
             change(validateBotanicalTones({ ...this.current, [family.id]: item.id }));
           }
         }, options);
@@ -71,10 +72,10 @@ export class BotanicalTonesUI {
     root.append(this.dialog);
     this.button.addEventListener("click", () => {
       if (!this.editable) return;
-      beforeOpen(); this.orderCards(); this.dialog.showModal();
+      beforeOpen(); this.orderCards(); this.update(this.current, this.editable); this.dialog.showModal();
     }, options);
     this.dialog.querySelector("#botanical-tones-close")!.addEventListener("click", () => this.dialog.close(), options);
-    this.dialog.querySelector("#botanical-tones-reset")!.addEventListener("click", () => { if (this.editable && this.current) change(undefined); }, options);
+    this.dialog.querySelector("#botanical-tones-reset")!.addEventListener("click", () => { if (this.editable) change(winter ? { "bare-branch": "wild-cherry" } : undefined); }, options);
     this.dialog.addEventListener("close", () => root.querySelector<HTMLButtonElement>("#more-toggle")?.focus(), options);
     this.orderCards(); this.update(current, true);
   }
@@ -104,12 +105,30 @@ export class BotanicalTonesUI {
     this.dialog.querySelector("#botanical-tones-more-title")!.textContent = `Other cuttings (${remaining})`;
   }
 
+  private selection(id: BotanicalFamilyId): string {
+    const stored = this.current?.[id];
+    if (stored) return stored;
+    // Old v1 bowls without a tone keep their original untextured wood.
+    if (id === "bare-branch" && this.winter && !this.inBowl().includes("bare-branch-v1")) return "wild-cherry";
+    return "natural";
+  }
+
   update(current: BotanicalTones | undefined, editable: boolean) {
     this.current = current ? { ...current } : undefined; this.editable = editable;
     this.button.disabled = !editable;
-    this.dialog.querySelector<HTMLButtonElement>("#botanical-tones-reset")!.disabled = !editable || !current;
+    const defaultBark = this.winter && this.selection("bare-branch") === "wild-cherry";
+    const hasChanges = this.winter
+      ? !defaultBark || Object.keys(current ?? {}).some(id => id !== "bare-branch")
+      : !!current;
+    this.dialog.querySelector<HTMLButtonElement>("#botanical-tones-reset")!.disabled = !editable || !hasChanges;
     for (const family of BOTANICAL_FAMILIES) for (const [id, button] of this.cards.get(family.id)!.choices) {
-      button.setAttribute("aria-pressed", String(id === (current?.[family.id] ?? "natural")));
+      const selected = id === this.selection(family.id);
+      if (family.id === "bare-branch") {
+        const bark = id === "wild-cherry" || id === "silver-rain";
+        // Keep an imported preset visible while it is in use.
+        button.hidden = !selected && bark !== this.winter;
+      }
+      button.setAttribute("aria-pressed", String(selected));
       button.disabled = !editable;
     }
   }

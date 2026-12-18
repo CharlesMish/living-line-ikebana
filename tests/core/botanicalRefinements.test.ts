@@ -16,7 +16,9 @@ import { TransactionCoordinator } from "../../src/input/TransactionCoordinator.t
 const base = { x: 0, y: 0.55, z: 0 };
 const materials = ["fern-frond", "blossom-spray", "nodding-flower"];
 const seeds = [0, 8278, 9255, 10232, 0xffffffff];
-const make = (material: string, seed = 8278) => getMaterialDefinition(material)!.generator.generate("plant-1", seed, base);
+// Keep the original v2 mechanics regressions exercising v2 even as new tray stock evolves.
+const make = (material: string, seed = 8278) => getGeneratorDefinition(`${material}-v2`)!.generate("plant-1", seed, base);
+const trayVersion = (material: string) => material === "nodding-flower" ? "nodding-flower-v3" : `${material}-v2`;
 
 test("the established twelve stay ordered; v1 graphs load unchanged and v2 is deterministic", () => {
   assert.deepEqual(getMaterialDefinitions().slice(0, 12).map((material) => material.materialId), [
@@ -37,10 +39,12 @@ test("the established twelve stay ordered; v1 graphs load unchanged and v2 is de
     assert.ok(prepared.ok);
     assert.equal(prepared.seed, 10232);
     assert.equal(prepared.graph.id, "plant-3");
+    assert.equal(prepared.graph.generatorVersion, trayVersion(material));
+    assert.equal(getMaterialDefinition(material)!.generator.generatorVersion, trayVersion(material));
   }
 });
 
-test("old comparison profiles pin original versions while singles and the new study use v2", () => {
+test("historical profiles keep v1 and v2; single-material fixtures use current tray stock", () => {
   for (const profile of ["round4-candidates", "round4-palette", "round5-candidates", "round5-palette", "references-plus-fern-frond", "blossom-compare"]) {
     const fixture = createWorkbenchFixture(profile, 8278, 12, { remember: false });
     for (const plant of fixture.plants) {
@@ -51,7 +55,7 @@ test("old comparison profiles pin original versions while singles and the new st
   }
   const revised = createWorkbenchFixture("botanical-refinements", 8278, 6, { remember: false });
   assert.deepEqual(revised.plants.map(p => p.generatorVersion), [...materials, ...materials].map(m => `${m}-v2`));
-  for (const material of materials) assert.equal(createWorkbenchFixture(material, 8278, 1, { remember: false }).plants[0].generatorVersion, `${material}-v2`);
+  for (const material of materials) assert.equal(createWorkbenchFixture(material, 8278, 1, { remember: false }).plants[0].generatorVersion, trayVersion(material));
 });
 
 test("all eligible v2 branches preserve stock and attachments under repeated Lower/Upper shaping and Aim", () => {

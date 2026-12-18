@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Winter wood · Living Line</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f8f5ee;color:#39352b;font:15px/1.45 system-ui,sans-serif;--line:#d8d3c7;--accent:#8e482e}
+main{width:min(94%,1410px);margin:0 auto;padding:clamp(18px,4vh,46px) 0}
+header,section,footer,.tags,.set{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:24px;align-items:end}
+small,#id,label span{font:500 11px/1.5 system-ui;letter-spacing:.15em;text-transform:uppercase;color:#736758}
+small{color:var(--accent)}h1,h2,p{margin:0;font-weight:400}h1,h2,#label{font:normal clamp(34px,3.4vw,52px)/1.12 Georgia,serif;letter-spacing:-.025em}
+h1{margin:5px 0 0}h2{font-size:clamp(20px,2vw,29px)}
+#label{font-size:22px;margin-right:10px}section{border-top:1px solid var(--line);padding:14px 0}
+button{font:inherit;color:inherit;cursor:pointer;background:transparent;border:1px solid transparent;padding:9px 15px;min-height:40px;border-radius:26px}
+button:hover{background:#e9e4d8}
+button[aria-pressed=true]{color:#fffdf6;background:#4f5846}
+.set{gap:1px}#distance button,#reset{font-size:13px}
+#distance button[aria-pressed=true]{background:#e8e2d6;color:#473f33}
+#stage{height:clamp(365px,51vh,660px);background:linear-gradient(145deg,#ede8df,#e6e1d6);position:relative;cursor:grab;touch-action:pan-y}
+#stage:active{cursor:grabbing}
+canvas{width:100%;height:100%;display:block}
+.tags{position:relative;gap:0;padding:16px 0 22px;border-bottom:1px solid var(--line)}
+article{width:50%;padding-left:2.1%;position:relative}
+article+article:before{content:"";width:2px;height:var(--h,clamp(365px,51vh,660px));background:#f8f5ee;position:absolute;left:-1px;bottom:calc(100% + 16px)}
+p{font:14px/1.5 system-ui;color:#746a5e;margin-top:4px}
+footer{gap:3%;padding:20px 0}
+label{display:flex;gap:10px;align-items:center;flex:1;white-space:nowrap}
+input{min-width:0;width:100%;flex:1;accent-color:#804832;cursor:pointer}
+label:has(input:disabled){opacity:.46}
+#reset{border-color:#c4baac}#finish{display:none}
+@media(max-width:940px){header{align-items:center}button{font-size:13px;padding:8px 10px}label{flex-direction:column;align-items:stretch;gap:3px}p{font-size:12px}}
+@media(max-width:684px){
+ main{width:92%;padding:14px 0}header{flex-direction:column;align-items:start;gap:12px;margin-bottom:10px}
+ .set{width:100%;justify-content:space-between}section>div:first-child,.tags{display:none}
+ section{padding:6px 0}#finish{display:flex;padding:10px 0;border-bottom:1px solid var(--line)}
+ #stage{height:clamp(260px,45svh,480px)}footer{padding-top:12px}button{padding:8px 8px;font-size:13px}#distance button{padding:8px 7px}
+ label span{font-size:10px}#reset{padding:6px 8px}
+}
+@media(max-width:360px){button,#distance button,#reset{font-size:12px;padding-inline:5px}label span{letter-spacing:0}}
+@media(min-width:685px) and (max-height:800px){
+ main{padding:16px 0}header{margin-bottom:14px}section{padding:8px 0}
+ footer{padding:12px 0}.tags{padding-bottom:14px}
+}
+#scar{border-color:#c5a98a;color:var(--accent);font-size:13px}
+@media(max-width:684px){footer{flex-wrap:wrap;row-gap:12px}footer label{min-width:28%}#scar{margin-left:auto}#reset{margin-inline:auto}}
+</style>
+<main>
+<header><div><small>Living Line &nbsp; / &nbsp; The branch up close</small><h1>Winter wood</h1></div>
+<div class="set" id="forms"><button aria-pressed="true">Low shelf</button><button aria-pressed="false">High fork</button><button aria-pressed="false">Returning elbow</button></div></header>
+<section><div><span id="label"></span> <span id="id"></span></div><div class="set" id="distance"><button aria-pressed="false">Bowl</button><button aria-pressed="true">Fork</button><button aria-pressed="false">Lens</button><button aria-pressed="false">Fresh cut</button></div></section>
+<div id="stage" aria-label="Drag to turn the branch"></div>
+<div class="tags">
+
+<article><h2>Wild Cherry</h2><p>Copper skin and short, pale seams.</p></article>
+<article><h2>Silver Rain</h2><p>Ash grey with islands of olive.</p></article>
+</div>
+<div class="set" id="finish"><button aria-pressed="true">Wild Cherry</button><button aria-pressed="false">Silver Rain</button></div>
+<footer><label><span>Turn</span><input type="range" id="turn" min="-180" max="180" value="0"></label>
+<label><span>Light</span><input type="range" id="light" min="-115" max="115" value="-42"></label>
+<label><span>Along stem</span><input type="range" id="detail" min="0" max="100" step=".01"></label>
+<button id="scar">Old scar</button><button id="reset">Reset</button></footer>
+</main><script>/*bundle*/</script></html>
+
+<!--
+MIT License
+
+Copyright (c) 2026 CharlesMish
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+USE OR OTHER DEALINGS IN THE SOFTWARE.
+# Third-party notices
+
+This project uses [Three.js](https://threejs.org/) r181. Three.js is Copyright © 2010–2026 Three.js Authors and is distributed under the MIT License:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+-->

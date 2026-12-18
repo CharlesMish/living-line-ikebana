@@ -1,25 +1,27 @@
 import * as THREE from "three";
+import { clothboundBooks } from "./bookPerch.ts";
 import { createPerchSurface } from "./perchSurfaces.ts";
 import { timberGeometry, honedStoneGeometry, plasterGeometry } from "./perchGeometry.ts";
 
 export const PHOTO_BACKDROPS = [
   { id: "paper", label: "Warm paper" },
-  { id: "sage", label: "Sage wall" },
-  { id: "dusk", label: "Dusk wall" },
+  { id: "sage", label: "Sage limewash" },
+  { id: "dusk", label: "Dusk linen" },
   { id: "mist", label: "Mist wall" },
-  { id: "clay", label: "Clay wall" },
+  { id: "clay", label: "Clay plaster" },
   { id: "ink", label: "Ink wall" },
   { id: "hills", label: "Mist hills" },
   { id: "garden", label: "Garden shade" },
   { id: "transparent", label: "Transparent" },
 ] as const;
 export type PhotoBackdrop = typeof PHOTO_BACKDROPS[number]["id"];
-export type PhotoPerch = "ground" | "stone" | "bench" | "plinth";
+export type PhotoPerch = "ground" | "stone" | "bench" | "plinth" | "books";
 export const PHOTO_PERCHES: readonly { id: PhotoPerch; label: string }[] = [
   { id: "ground", label: "Ground" },
   { id: "stone", label: "Low stone" },
   { id: "bench", label: "Small bench" },
   { id: "plinth", label: "Plaster plinth" },
+  { id: "books", label: "Clothbound books" },
 ];
 export type PhotoFormat = "landscape" | "portrait" | "square";
 export const PHOTO_SIZES: Record<PhotoFormat, { width: number; height: number }> = {
@@ -27,6 +29,15 @@ export const PHOTO_SIZES: Record<PhotoFormat, { width: number; height: number }>
   portrait: { width: 1200, height: 1600 },
   square: { width: 1600, height: 1600 },
 };
+/** Export resolution changes the number of samples across the same frame. */
+export const MAX_PHOTO_EDGE = 3200;
+export type PhotoExportSize = "standard" | "large";
+export function photoExportDimensions(format: PhotoFormat, size: PhotoExportSize) {
+  const frame = PHOTO_SIZES[format];
+  const scale = size === "large" ? 2 : 1;
+  return {width: frame.width * scale, height: frame.height * scale};
+}
+
 export const PHOTO_COLORS: Record<Exclude<PhotoBackdrop, "transparent">, { wall: number; floor: number }> = {
   paper: { wall: 0xeee9dd, floor: 0xe3dccf },
   sage: { wall: 0xcbd3c8, floor: 0xaab6a5 },
@@ -51,9 +62,10 @@ export function photoSupportBounds(supports: readonly PerchSupport[]) {
   return { x, z, radius, width: Math.max(7.6, maxX - minX + .7), depth: Math.max(5.8, maxZ - minZ + .7), topY: Math.min(...supports.map(s => s.contactY)) };
 }
 export function createPhotoPerch(perch: PhotoPerch, supports: readonly PerchSupport[] = [{ contactY: .04, footprintXZ: { minX: -2.64, maxX: 2.64, minZ: -2.64, maxZ: 2.64 } }]): { group: THREE.Group; floorY: number } {
+  const support = photoSupportBounds(supports);
+  if (perch === "books") return clothboundBooks(supports, support);
   const group = new THREE.Group();
   group.name = `photo-perch-${perch}`;
-  const support = photoSupportBounds(supports);
   const mesh = (name: string, geometry: THREE.BufferGeometry, material: THREE.Material | THREE.Material[], x: number, y: number, z: number) => {
     const part = new THREE.Mesh(geometry, material); part.position.set(x, y, z);
     part.name = name;

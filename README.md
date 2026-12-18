@@ -1,16 +1,18 @@
-# Living Line — Three.js web alpha
+# Living Line — Ikebana
 
-**[Open Living Line in your browser](https://charlesmish.github.io/living-line-ikebana/)**
+**[Open Living Line](https://cmish.dev/play/living-line)** · [GitHub Pages](https://charlesmish.github.io/living-line-ikebana/)
 
-A mobile-first interaction study for an eventual ikebana creative game. The toy begins with an empty shallow vessel and twelve persistent cutting materials. Every placed cutting remains the same editable botanical graph through insertion, aiming, bending, base movement, pruning, inspection, saving, and later revision.
+Start with an empty shallow vessel. Choose a cutting, find its line and decide what to leave. Every placed cutting remains the same editable botanical graph through insertion, aiming, bending, base movement, pruning, inspection, saving, and later revision.
 
 A quiet botanical arrangement study influenced by shallow-vessel moribana and the
 expressive openness of modern ikebana. These are influences, not a school curriculum.
 The current experience has no score, progression, shop or correctness judgment.
 
-## Current alpha
+## Quiet Greens
 
-The current palette contains twelve cutting materials, built on the protected flowering-branch and leafy-shoot reference pair. It supports repeatable cuttings, persistent shaping and pruning, constrained camera inspection, and committed-state local autosave. Garden now adds a first creative loop: keep a moment, revisit it, make a working copy, or begin a fresh bowl.
+Open **Forms** to choose an individual Bare branch, Berry twig, Leafy shoot, Fern frond or Silver seed spray. Try a Fiddlehead beside Last Light, a spray with just two silver discs. The [form guide](docs/development/QUIET_GREENS.md) includes the nine new green silhouettes. Original cuttings and Japanese white pine remain available.
+
+Keep a bowl in **Garden**, return to it, or make a working copy. Each site keeps its own local saves. Use a Garden backup to move between sites or bring a standalone arrangement online.
 
 Future flowers, branch structures, and a calm core loop should extend this baseline without replacing its identity, length, pruning, transaction, or camera-ownership laws. Those laws are collected in [`docs/BEHAVIORAL_CONTRACT.md`](docs/BEHAVIORAL_CONTRACT.md); contributors and coding agents should also read [`AGENTS.md`](AGENTS.md).
 
@@ -65,7 +67,7 @@ npm run dev
 
 Then open the local URL on desktop or on a phone on the same network.
 
-The public project page is deployed from `main` by [`.github/workflows/pages.yml`](.github/workflows/pages.yml). In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The public URL is `https://charlesmish.github.io/living-line-ikebana/`. Its entry and downloadable standalone use the approved **tap + drag** build; `drag.html` retains drag-only play. `build-info.json` records the deployed source commit and file hashes. The Pages job builds the existing placement variants and selects these entry files after verification; local development defaults are unchanged.
+The public project page is deployed from `main` by [`.github/workflows/pages.yml`](.github/workflows/pages.yml). In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The public URL is `https://charlesmish.github.io/living-line-ikebana/`. Its entry and downloadable standalone use the **Quiet Greens** tap + drag build; `drag.html` retains drag-only play. `build-info.json` records the deployed source commit and file hashes. The Pages job builds the existing placement variants and selects these entry files after verification; local development defaults are unchanged.
 
 For a production build and a self-contained file:
 

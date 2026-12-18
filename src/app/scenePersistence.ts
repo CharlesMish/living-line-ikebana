@@ -1,3 +1,6 @@
+import { WHITE_PINE_VERSION } from "../core/japaneseWhitePine.ts";
+import type { MaterialStudy } from "../core/materialCatalog.ts";
+import { greensStudy, berryStudy, readMaterialStudy, woodStudy } from "./whitePineStudy.ts";
 import { canonicalCameraPose, type CameraPose } from "./camera.ts";
 import { DEFAULT_SCENE, validateScene, type SceneSettings } from "./scene.ts";
 import { GARDEN_LIMIT, parseGarden, validateArrangement, validateEntry, type GardenEntry, type GardenStorage } from "./garden.ts";
@@ -49,29 +52,36 @@ export function parseSceneGarden(raw: string): { gardenVersion: 2; entries: Gard
   return { gardenVersion: 2, entries };
 }
 
-/** v2 uses a new key; the fallback is read-only. Both bytes participate in stale checks. */
+type FallbackKeys = string | string[] | undefined;
+
+/** The first existing document wins, including an explicitly emptied bowl.
+ * Only the primary key is writable. Keep stale checks for every source. */
 class VersionedBytes {
-  raw: string | null = null;
-  legacyRaw: string | null = null;
+  private readonly keys: string[];
+  private snapshot: (string | null)[] = [];
   readable = false;
-  constructor(readonly key: string, readonly legacyKey: string | undefined, readonly storage = browserStorage) {}
+  constructor(readonly key: string, legacyKey: FallbackKeys, readonly storage = browserStorage) {
+    this.keys = [key, ...(typeof legacyKey === "string" ? [legacyKey] : legacyKey ?? [])];
+  }
+  private values() { return this.keys.map(key => this.storage.getItem(key)); }
+  private first(values: (string | null)[]) { return values.find(value => value !== null) ?? null; }
+  exportRaw() { return this.first(this.values()); }
   read() {
     this.readable = false;
-    this.raw = this.storage.getItem(this.key);
-    this.legacyRaw = this.legacyKey ? this.storage.getItem(this.legacyKey) : null;
-    return this.raw ?? this.legacyRaw;
+    this.snapshot = this.values();
+    return this.first(this.snapshot);
   }
   write(raw: string) {
     if (!this.readable) throw new Error("Saved data could not be opened. Existing bytes are preserved.");
-    if (this.storage.getItem(this.key) !== this.raw || (this.legacyKey && this.storage.getItem(this.legacyKey) !== this.legacyRaw)) throw new Error("Saved data changed in another tab. Reload before saving.");
-    this.storage.setItem(this.key, raw); this.raw = raw;
+    if (this.values().some((value, i) => value !== this.snapshot[i])) throw new Error("Saved data changed in another tab. Reload before saving.");
+    this.storage.setItem(this.key, raw); this.snapshot[0] = raw;
   }
 }
 export class SceneCommittedStore {
   private readonly bytes: VersionedBytes;
   loaded: SceneStudioDocument | null = null;
   error = false;
-  constructor(key: string, legacyKey: string | undefined, private readonly current: () => { scene: SceneSettings; camera: CameraPose }, storage?: GardenStorage) {
+  constructor(key: string, legacyKey: FallbackKeys, private readonly current: () => { scene: SceneSettings; camera: CameraPose }, storage?: GardenStorage) {
     this.bytes = new VersionedBytes(key, legacyKey, storage);
   }
   load(): SceneStudioDocument | null {
@@ -93,16 +103,20 @@ export class SceneCommittedStore {
 export class SceneGardenStore {
   private readonly bytes: VersionedBytes;
   private entries: GardenEntry[] = [];
-  constructor(key: string, legacyKey?: string, storage?: GardenStorage) { this.bytes = new VersionedBytes(key, legacyKey, storage); }
+  constructor(key: string, legacyKey?: FallbackKeys, storage?: GardenStorage, private readonly study?: MaterialStudy) { this.bytes = new VersionedBytes(key, legacyKey, storage); }
   load(): { gardenVersion: 2; entries: GardenEntry[] } {
     const raw = this.bytes.read();
     this.entries = raw === null ? [] : parseSceneGarden(raw).entries;
     this.bytes.readable = true;
     return { gardenVersion: 2, entries: structuredClone(this.entries) };
   }
-  exportRaw() { return this.bytes.storage.getItem(this.bytes.key) ?? (this.bytes.legacyKey ? this.bytes.storage.getItem(this.bytes.legacyKey) : null) ?? JSON.stringify({ gardenVersion: 2, entries: [] }); }
+  exportRaw() { return this.bytes.exportRaw() ?? JSON.stringify({ gardenVersion: 2, entries: [] }); }
   private write(entries: GardenEntry[]) {
     const checked = parseSceneGarden(JSON.stringify({ gardenVersion: 2, entries }));
+    if (this.study !== "white-pine" && checked.entries.some(entry =>
+      entry.arrangement.plants.some(plant => plant.generatorVersion === WHITE_PINE_VERSION))) {
+      throw new Error("This arrangement contains study pine. Open it in the Japanese white pine study. Your Garden is unchanged.");
+    }
     try { this.bytes.write(JSON.stringify(checked)); }
     catch (error) { throw new Error(`Garden could not be saved. Previous entries are unchanged. ${error instanceof Error ? error.message : "Export a backup before making room."}`); }
     this.entries = checked.entries;
@@ -125,7 +139,36 @@ export class SceneGardenStore {
   }
 }
 
+// Each public host had its own predecessor. Keep downloads, preview builds,
+// alternate vessels and the developer workbench separate from player saves.
+function previousPublicSaves(url: URL) {
+  if (url.hostname === "cmish.dev" && /^\/play\/living-line(?:\/index\.html|\/)?$/.test(url.pathname)) {
+    const prefix = "ikebana-white-pine-study-v1:original:";
+    return { legacyStudio: prefix + "studio-v2", legacyGarden: prefix + "garden-v2" };
+  }
+  if (url.hostname === "charlesmish.github.io" && /^\/living-line-ikebana\/(?:index\.html|ikebana-web-alpha-standalone\.html)?$/.test(url.pathname)) {
+    return { legacyStudio: ["ikebana-web-alpha:studio-v2", "ikebana-web-alpha:studio-v1"],
+      legacyGarden: ["ikebana-web-alpha:garden-v2", "ikebana-web-alpha:garden-v1"] };
+  }
+  return {};
+}
+
 export function sceneStorageKeys(url: URL, workbench: boolean, vesselStudy?: string) {
+  if (readMaterialStudy(url) === "white-pine") {
+    const winter = woodStudy(url);
+    const edition = winter ? "ikebana-winter-bark-study-v1" : "ikebana-white-pine-study-v1";
+    const scope = `:${vesselStudy ?? "original"}:${workbench ? "workbench-" : ""}`;
+    if (winter && berryStudy(url)) {
+      const study = (greensStudy(url) ? "ikebana-greens-study-v1" : "ikebana-berry-study-v1") + scope;
+      return { studio: study + "studio-v2", garden: study + "garden-v2", telemetry: study + "telemetry-v1",
+        ...(greensStudy(url) && !workbench && !vesselStudy && !url.searchParams.has("combinedPreview") ? previousPublicSaves(url) : {}) };
+    }
+    const prefix = edition + scope;
+    // Read an earlier forms study only until this bowl has its own save.
+    const prior = "ikebana-wood-study-v1" + scope;
+    return { studio: prefix + "studio-v2", garden: prefix + "garden-v2", telemetry: prefix + "telemetry-v1",
+      ...(winter ? { legacyStudio: prior + "studio-v2", legacyGarden: prior + "garden-v2" } : {}) };
+  }
   if (url.searchParams.get("combinedPreview") === "1") return { studio: "ikebana-integration-preview:studio-v2", garden: "ikebana-integration-preview:garden-v2", telemetry: "ikebana-integration-preview:telemetry-v1" };
   const prefix = vesselStudy ? `ikebana-web-alpha:vessel-study-v1:${vesselStudy}:${workbench ? "workbench-" : ""}` : `ikebana-web-alpha:${workbench ? "workbench-" : ""}`;
   return { studio: `${prefix}studio-v2`, garden: `${prefix}garden-v2`, telemetry: vesselStudy ? `${prefix}telemetry` : `${prefix}telemetry-v1`,

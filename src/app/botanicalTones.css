@@ -23,3 +23,8 @@
 
 .botanical-tones-dialog .botanical-tone-choice:hover { background: #e4e8da; }
 .botanical-tones-dialog .botanical-tone-choice[aria-pressed="true"]:hover { background: #dce5d1; }
+
+.botanical-tones-dialog .botanical-tone-choice[hidden] { display: none; }
+.botanical-tone-card[data-family="bare-branch"] .botanical-tone-choices {
+  grid-template-columns: repeat(auto-fit, minmax(min(5rem, 40%), 1fr));
+}

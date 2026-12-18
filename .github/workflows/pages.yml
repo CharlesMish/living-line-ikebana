@@ -34,13 +34,15 @@ jobs:
       - name: Verify and build site
         env:
           LIVING_LINE_PLACE: all
+          LIVING_LINE_CRAFT: "1"
+          LIVING_LINE_GREENS: "1"
         run: npm run verify
 
-      - name: Publish the approved tap-and-drag entry
+      - name: Publish Quiet Greens with tap and drag
         run: |
-          cp dist/arrangement-3.html dist/index.html
+          cp dist/Living-Line-Quiet-Greens.html dist/index.html
           cp dist/arrangement-1.html dist/drag.html
-          cp dist/arrangement-3.html dist/ikebana-web-alpha-standalone.html
+          cp dist/Living-Line-Quiet-Greens.html dist/ikebana-web-alpha-standalone.html
           node --input-type=module <<'EOF'
           import { createHash } from 'node:crypto';
           import { readFile, writeFile } from 'node:fs/promises';

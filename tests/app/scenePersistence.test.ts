@@ -3,7 +3,7 @@ import test from "node:test";
 import { createWorkbenchFixture } from "../../src/app/workbench.ts";
 import { canonicalCameraPose } from "../../src/app/camera.ts";
 import { DEFAULT_SCENE, validateScene, withPhotoAdjustments, withPhotoLighting } from "../../src/app/scene.ts";
-import { PHOTO_LIGHTING } from "../../src/presentation/photoLighting.ts";
+import { PHOTO_LIGHTING, PHOTO_LIGHT_DIRECTIONS } from "../../src/presentation/photoLighting.ts";
 import { PHOTO_BACKDROPS, PHOTO_PERCHES } from "../../src/presentation/photoStage.ts";
 import { VESSEL_COLORS, VESSEL_FINISHES } from "../../src/study/vesselAppearance.ts";
 import { SceneCommittedStore, SceneGardenStore, parseSceneStudio, parseSceneGarden, sceneStorageKeys } from "../../src/app/scenePersistence.ts";
@@ -93,7 +93,7 @@ test("routing keeps preview, workbench, vessel study and ordinary legacy keys se
  assert.ok(sceneStorageKeys(new URL("https://example.test"), false, "long-bed").studio.includes("long-bed"));
 });
 test("strict scene validation rejects fallback substitutions and invalid canonical identity", () => {
- for (const patch of [{ photoLighting: "future", sceneVersion: 2 }, { photoLighting: "window" }, { colorId: "future" }, { finishId: "future" }, { backdropId: "future" }, { perchId: "future" }, { photoFormat: "future" }, { stemFibers: 1 }]) assert.throws(() => validateScene({ ...scene, ...patch }));
+ for (const patch of [{photoWallShadow:true},{photoWallShadow:false,sceneVersion:2},{photoWallShadow:"true",sceneVersion:2},{photoWallShadow:true,sceneVersion:2,backdropId:"garden"}, { photoLightDirection: "right" }, { photoLightDirection: "future", sceneVersion: 2 }, { photoLighting: "future", sceneVersion: 2 }, { photoLighting: "window" }, { colorId: "future" }, { finishId: "future" }, { backdropId: "future" }, { perchId: "future" }, { photoFormat: "future" }, { stemFibers: 1 }]) assert.throws(() => validateScene({ ...scene, ...patch }));
  assert.throws(() => parseSceneStudio(JSON.stringify({ ...JSON.parse(legacyStudio), nextSuccessfulOrdinal: 1 })), /identity/);
 });
 test("every registered color, surface, backdrop and perch survives working save and Garden backup without botanical changes", () => {
@@ -102,7 +102,8 @@ test("every registered color, surface, backdrop and perch survives working save 
   ...VESSEL_FINISHES.map(finish => ({ ...DEFAULT_SCENE, finishId: finish.id })),
   ...PHOTO_BACKDROPS.map(backdrop => ({ ...DEFAULT_SCENE, backdropId: backdrop.id })),
   ...PHOTO_PERCHES.map(perch => ({ ...DEFAULT_SCENE, perchId: perch.id })),
-  ...PHOTO_LIGHTING.map(light => withPhotoLighting(DEFAULT_SCENE, light.id)),
+  { ...DEFAULT_SCENE, sceneVersion:2 as const, backdropId:"sage" as const, photoWallShadow:true as const, photoLightDirection:"front" as const },
+  ...PHOTO_LIGHTING.flatMap(light => PHOTO_LIGHT_DIRECTIONS.map(dir => withPhotoLighting(DEFAULT_SCENE, light.id, dir.id))),
   { ...DEFAULT_SCENE, colorId: "iron", finishId: "speckled", backdropId: "mist" as const, perchId: "plinth" as const },
  ];
  for (const choice of settings) {
@@ -153,4 +154,71 @@ test("photo recipes survive working/Garden round-trips while legacy scenes retai
   const raw=JSON.stringify({gardenVersion:2,entries:[{...entry,arrangement:{...entry.arrangement,scene:{...choice,photoAdjustments:recipe}}}]});
   const before=[...storage.items];assert.throws(()=>restored.importBackup(raw));assert.deepEqual([...storage.items],before);
  }
+});
+
+test("winter wood reads a prior forms study only in the matching scope and writes its own keys", () => {
+  const keys = sceneStorageKeys(new URL("https://example.test?wood=1"),false);
+  const storage = memory();
+  const prior = "ikebana-wood-study-v1:original:";
+  const bowl = JSON.stringify({storageVersion:2, savedAt:entry.keptAt, nextSuccessfulOrdinal:2, plants, scene, camera});
+  const book = JSON.stringify({gardenVersion:2, entries:[{...entry,arrangement:{...entry.arrangement, scene, camera}}]});
+  storage.items.set(prior+"studio-v2",bowl);
+  storage.items.set(prior+"garden-v2",book);
+  const studio = new SceneCommittedStore(keys.studio,keys.legacyStudio,()=>({scene,camera}),storage);
+  const garden = new SceneGardenStore(keys.garden,keys.legacyGarden,storage);
+  assert.deepEqual(studio.load()?.plants,plants);
+  assert.equal(garden.load().entries[0].id,entry.id);
+  assert.deepEqual(storage.writes,[]);
+  studio.clear();
+  garden.remove(entry.id);
+  assert.deepEqual(studio.load()?.plants,[]);
+  assert.deepEqual(garden.load().entries,[]);
+  assert.equal(storage.getItem(prior+"studio-v2"),bowl);
+  assert.equal(storage.getItem(prior+"garden-v2"),book);
+  assert.notEqual(sceneStorageKeys(new URL("https://example.test?wood=1"),true).legacyStudio,keys.legacyStudio);
+  assert.notEqual(sceneStorageKeys(new URL("https://example.test?wood=1"),false,"long-bed").legacyGarden,keys.legacyGarden);
+});
+
+test("public Quiet Greens reads each predecessor without overwriting it or reviving cleared work", () => {
+  for (const [href, prefix, version] of [
+    ["https://cmish.dev/play/living-line", "ikebana-white-pine-study-v1:original:", 2],
+    ["https://charlesmish.github.io/living-line-ikebana/", "ikebana-web-alpha:", 2],
+    ["https://charlesmish.github.io/living-line-ikebana/", "ikebana-web-alpha:", 1],
+  ] as const) {
+    const url = new URL(href + "?greens=1");
+    const keys = sceneStorageKeys(url, false);
+    const storage = memory();
+    const bowl = version === 1 ? legacyStudio : JSON.stringify({storageVersion:2, savedAt:entry.keptAt, nextSuccessfulOrdinal:2, plants, scene, camera});
+    const book = version === 1 ? legacyGarden : JSON.stringify({gardenVersion:2, entries:[{...entry,arrangement:{...entry.arrangement, scene, camera}}]});
+    storage.items.set(prefix+"studio-v"+version,bowl);
+    storage.items.set(prefix+"garden-v"+version,book);
+    const studio = new SceneCommittedStore(keys.studio,keys.legacyStudio,()=>({scene,camera}),storage);
+    const garden = new SceneGardenStore(keys.garden,keys.legacyGarden,storage);
+    assert.deepEqual(studio.load()?.plants,plants);
+    assert.equal(garden.load().entries[0].id,entry.id);
+    assert.equal(garden.exportRaw(),book);
+    assert.deepEqual(storage.writes,[]);
+    studio.clear();
+    garden.remove(entry.id);
+    assert.deepEqual(studio.load()?.plants,[]);
+    assert.deepEqual(garden.load().entries,[]);
+    assert.equal(storage.getItem(prefix+"studio-v"+version),bowl);
+    assert.equal(storage.getItem(prefix+"garden-v"+version),book);
+    assert.equal(sceneStorageKeys(url,true).legacyStudio,undefined);
+    assert.equal(sceneStorageKeys(url,false,"long-bed").legacyGarden,undefined);
+  }
+});
+
+test("a newer unreadable Pages bowl blocks fallback and concurrent upgrades fail closed", () => {
+  const keys = sceneStorageKeys(new URL("https://charlesmish.github.io/living-line-ikebana/?greens=1"),false);
+  const storage = memory();
+  storage.items.set("ikebana-web-alpha:studio-v1",legacyStudio);
+  const studio = new SceneCommittedStore(keys.studio,keys.legacyStudio,()=>({scene,camera}),storage);
+  assert.deepEqual(studio.load()?.plants,plants);
+  storage.items.set("ikebana-web-alpha:studio-v2","broken");
+  assert.equal(studio.save(2,plants),false);
+  assert.equal(studio.load(),null);
+  assert.equal(studio.error,true);
+  assert.equal(studio.save(2,plants),false);
+  assert.deepEqual(storage.writes,[]);
 });

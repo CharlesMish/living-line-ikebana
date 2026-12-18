@@ -64,3 +64,19 @@ node_modules/.bin/esbuild tools/single-flower-craft-sheet.ts --bundle --platform
 node /tmp/single-flower-craft-sheet.mjs /tmp/single-flower-craft-sheet.json
 python tools/botanical-contact-sheet.py /tmp/single-flower-craft-sheet.json docs/development/reports/photo-workflow/single-flower-cpu.png
 ```
+
+## November profile study
+
+The five cupped petals, receptacle and sepals already existed. In matched front,
+side and reverse views at seed 8278, the outer sepals sat on a different plane
+from the petal backs. A dense ray scan found neighboring petal shells occupying
+the same depth well outside the eye at three seeds. The new surface lifts one
+margin and tucks the opposite one. This keeps the five rounded outlines and
+their projected overlap. The sepals rise from the receptacle to follow the
+underside of the tucked petals. There are no new meshes or materials.
+
+A regression samples both skins wherever two petals overlap and checks the
+distance from the outer sepals to the underside. It fails against the previous
+geometry and passes across five fixed seeds. The paired renders used Chromium
+with software WebGL, not an iPad. No graph, facing axis, seed, material ID,
+hit envelope or export format changes; saved photos keep their original pixels.

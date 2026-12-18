@@ -23,14 +23,14 @@ export class PhotoExport {
   /** A changed frame/context/session must not deliver an older pending encode. */
   invalidate(): void { this.revision++; }
 
-  async prepare(canvas: PhotoCanvas): Promise<PreparedPhoto | null> {
+  async prepare(canvas: PhotoCanvas, cutout = false): Promise<PreparedPhoto | null> {
     const revision = ++this.revision;
     const { width, height } = canvas;
     const blob = await new Promise<Blob>((resolve, reject) => canvas.toBlob(
       (value) => value ? resolve(value) : reject(new Error("This browser could not create the PNG. Try preparing it again.")), "image/png",
     ));
     if (revision !== this.revision) return null;
-    const photo = { blob, url: this.urls.createObjectURL(blob), name: `living-line-${width}x${height}.png`, width, height };
+    const photo = { blob, url: this.urls.createObjectURL(blob), name: `living-line-${cutout ? "cutout-" : ""}${width}x${height}.png`, width, height };
     this.releaseImage();
     this.prepared = photo;
     return photo;

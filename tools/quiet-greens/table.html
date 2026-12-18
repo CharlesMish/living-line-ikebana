@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Quiet greens · Living Line</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#263d31;--paper:#f9f6ed;--faint:#dfdacf;--accent:#8c4827}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 system-ui,sans-serif}
+main{width:min(94%,1450px);margin:clamp(16px,3.2vh,42px) auto}
+header,section,nav,footer,label,.line{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1,h2{font:normal clamp(35px,3.4vw,56px)/1.08 Georgia,serif;letter-spacing:-.034em;margin:6px 0 0}
+h2{font-size:clamp(22px,2vw,32px);margin:0}
+header{align-items:end;margin-bottom:18px}
+small,label,.tag{font:500 11px/1.4 system-ui,sans-serif;color:#6c7263;text-transform:uppercase;letter-spacing:.13em}
+small{color:var(--accent)}nav{gap:2px}
+button{border:1px solid transparent;font:inherit;color:inherit;background:none;padding:9px 16px;border-radius:30px;min-height:42px;cursor:pointer}
+button:hover{background:#eeeade}
+button:disabled{opacity:.39;cursor:default}
+button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.line{border-top:1px solid var(--faint);padding:9px 0}
+#forms button{font:normal clamp(16px,1.6vw,24px)/1.12 Georgia,serif;border-radius:0;padding:8px 15px}
+#forms button[aria-pressed=true]{color:var(--accent);background:none;box-shadow:inset 0 -2px var(--accent)}
+#forms button span{font:500 10px system-ui;letter-spacing:.08em;margin-right:.6em;vertical-align:middle}
+#stage{position:relative;height:clamp(365px,54vh,780px);cursor:grab;touch-action:pan-y;background:linear-gradient(135deg,#d9e0d3,#efebdc 65%)}
+#stage:before{content:"";position:absolute;inset:0 0 0 46%;border-left:4px solid var(--paper);background:linear-gradient(146deg,#f2ead9,#e1d7bd)}
+main[data-family="2"] #stage:before{background:linear-gradient(135deg,#858b84,#4a5c55)}
+#stage:active{cursor:grabbing}canvas{position:relative;display:block;width:100%;height:100%}
+section{border-bottom:1px solid var(--faint);padding:13px 0;gap:6px}
+#caption{flex:1}
+#caption p{font:italic 16px/1.25 Georgia,serif;color:#606651;margin:4px 0 0}
+#focus{font-size:14px;letter-spacing:.015em;font-variant-numeric:tabular-nums}
+#arrows button{font:21px/1 Georgia,serif;padding:0;width:42px}
+#snip{color:var(--accent);border-color:#b68a70}
+footer{margin:12px 0;gap:16px}
+footer p{margin:0;color:#696e61;font-size:13px}
+input{width:clamp(96px,13vw,230px);accent-color:var(--ink)}
+#modes{display:none}
+@media(max-width:920px){
+ header{align-items:start;flex-direction:column;margin-bottom:10px}footer p,.tag{display:none}
+ button{font-size:14px;padding:7px 12px}section,footer{flex-wrap:wrap}
+ #caption p{max-width:256px;font-size:14px}footer{gap:6px}label{gap:4px}
+}
+@media(max-width:680px){
+ main{margin-top:15px}header{gap:6px;margin-bottom:5px}
+ #families,#forms{width:100%}
+ #families button{flex:1;padding:7px 4px;font-size:clamp(12px,3.55vw,15px)}
+ #forms button{padding:5px 3px;flex:1;font-size:clamp(14px,4.15vw,18px)}
+ #forms button span{display:none}.line{padding:4px 0}
+ #stage{height:clamp(248px,41svh,550px)}#stage:before{display:none}
+ #stage.detail:before{display:block;left:0;border:0}
+ #modes{display:flex}#modes button{min-height:36px;font-size:13px;padding:5px 9px}
+ section{padding:10px 0}#caption{min-width:48%}#caption p{display:none}
+ section:after{content:"";order:1;flex-basis:100%;height:0}
+ #arrows,#snip,#undo{order:2}#arrows button{width:35px}#focus{font-size:12px}
+ #snip,#undo{font-size:13px;padding:4px 10px}
+ footer{align-items:end}label{flex:1;display:grid}input{width:100%;min-width:62px}
+}
+</style>
+<main data-family="0">
+<header><div><small>Living Line &nbsp; / &nbsp; Botanical studies</small><h1>Quiet greens</h1></div>
+<nav id="families" aria-label="Material"><button aria-pressed="true">Leafy shoot</button><button aria-pressed="false">Fern frond</button><button aria-pressed="false">Silver seed</button></nav></header>
+<div class="line"><nav id="forms" aria-label="Growth habit"><button></button><button></button><button></button></nav>
+<span class="tag" id="number"></span></div>
+<div id="stage" role="img" aria-label="A cutting in its bowl and a detail. Drag to turn, or tap a leaf or seed disc to inspect it."></div>
+<section>
+<div id="caption"><h2 id="name"></h2><p id="note"></p></div>
+<nav id="modes" aria-label="View"><button aria-pressed="true">Bowl</button><button aria-pressed="false">Detail</button></nav>
+<nav id="arrows" aria-label="Inspect an individual part"><button id="prev" aria-label="Previous detail">←</button><span id="focus" aria-live="polite"></span><button id="next" aria-label="Next detail">→</button></nav>
+<button id="snip">Snip</button><button id="undo">Undo</button>
+</section>
+<footer><label>Turn<input id="turn" type="range" min="-180" max="180" value="0"></label>
+<label>Light<input id="light" type="range" min="-180" max="180" value="-46"></label>
+<button id="reset">Restore</button><p>Drag to turn. Tap a leaf or disc to inspect it.</p></footer>
+</main>
+<script>/*bundle*/</script>
+</html>
+<!--
+MIT License
+
+Copyright (c) 2026 CharlesMish
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+USE OR OTHER DEALINGS IN THE SOFTWARE.
+# Third-party notices
+
+This project uses [Three.js](https://threejs.org/) r181. Three.js is Copyright © 2010–2026 Three.js Authors and is distributed under the MIT License:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+-->

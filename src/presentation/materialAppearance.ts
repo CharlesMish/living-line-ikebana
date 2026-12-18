@@ -1,3 +1,4 @@
+import { FRUIT_OFFSET, FRUIT_RADIUS } from "../core/berryTwigV2.ts";
 import type { BranchKind } from "../core/types.ts";
 import type { BloomForm, FanLeafDraw, LeafForm } from "./botanicalGeometry.ts";
 
@@ -8,7 +9,7 @@ export interface MaterialAppearance {
   readonly branchColors: Readonly<Record<BranchKind, number>>;
   readonly stemRoughness: number;
   readonly leaf: Readonly<{
-    form: LeafForm; color: number; veinColor: number; roughness: number;
+    form: LeafForm | "needle-tuft"; color: number; veinColor: number; roughness: number;
     hitRadius: number; hitCenterY: number;
     /** Use only the exact visible surfaces for deeply notched new blades. */
     surfacePicking?: boolean;
@@ -230,20 +231,42 @@ const lanternSpray: MaterialAppearance = Object.freeze({
     hitRadius: 0.56, hitCenterY: 0.5 }),
   bloom: Object.freeze({ form: "lantern", color: 0xe68a2e, roughness: 0.74, hitRadius: 0.36, hitCenterY: 0.20 }),
 });
+const petalBellFlower = Object.freeze({
+  ...noddingFlower,
+  bloom: Object.freeze({ ...noddingFlower.bloom, color: 0x9aaac6, collarColor: 0x5d7450 }),
+});
 const appearances: Readonly<Record<string, MaterialAppearance>> = Object.freeze({
   "one-branch-v1": flowering,
+  "japanese-white-pine-v1": Object.freeze({
+    branchColors: Object.freeze({ trunk: 0x645342, lateral: 0x78644f,
+      twig: 0x78644f, pedicel: 0x796d56, petiole: 0x796d56 }),
+    stemRoughness: 0.94,
+    leaf: Object.freeze({ form: "needle-tuft", color: 0x688e78, veinColor: 0x8ca997, roughness: 0.78,
+      hitRadius: 0, hitCenterY: 0, surfacePicking: true }),
+    bloom: flowering.bloom,
+  }),
   "leafy-shoot-v1": leafy,
+  "leafy-shoot-v2": Object.freeze({ ...leafy,
+    leaf: Object.freeze({ ...leafy.leaf, color: 0x50733b, veinColor: 0x92a85e, surfacePicking: true }),
+  }),
   "lobed-leaf-v1": lobedLeaf,
   "violet-sprig-v1": violetSprig,
   "indigo-spire-v1": indigoSpire,
   "starry-pincushion-v1": starryPincushion,
   "starry-pincushion-v2": starryPincushion,
   "silver-seed-v1": silverSeed,
+  "silver-seed-v2": Object.freeze({ ...silverSeed,
+    seedpod: Object.freeze({ color: 0xdad8c9, rimColor: 0xa58a5f, roughness: .59 }),
+  }),
   "parasol-leaf-v1": parasolLeaf,
   "lantern-spray-v1": lanternSpray,
+  "lantern-spray-v2": lanternSpray,
   "bare-branch-v1": bare,
+  "bare-branch-v2": bare,
   "single-flower-v1": singleFlower,
   "reed-v1": reed,
+  "reed-short-v1": reed,
+  "reed-tall-v1": reed,
   "broad-blade-v1": Object.freeze({ ...leafy,
     branchColors: Object.freeze({ trunk: 0x63804c, lateral: 0x63804c, twig: 0x63804c, pedicel: 0x63804c, petiole: 0x63804c }),
     leaf: Object.freeze({ ...leafy.leaf, color: 0x426d45, roughness: 0.59 }),
@@ -255,13 +278,20 @@ const appearances: Readonly<Record<string, MaterialAppearance>> = Object.freeze(
   "blossom-spray-v1": blossomSpray,
   "nodding-flower-v1": noddingFlower,
   "berry-twig-v1": berryTwig,
+  "berry-twig-v2": Object.freeze({
+    ...berryTwig,
+    branchColors: Object.freeze({trunk:0x746858,lateral:0x805645,twig:0x885238,pedicel:0x79482d,petiole:0x805645}),
+    berry: Object.freeze({color:0xa92022,roughness:.34,radius:FRUIT_RADIUS,hitRadius:.138,centerY:FRUIT_OFFSET}),
+  }),
   "fern-frond-v1": fernFrond,
   "fern-frond-v2": fernFrond,
-  "blossom-spray-v2": blossomSpray,
-  "nodding-flower-v2": Object.freeze({
-    ...noddingFlower,
-    bloom: Object.freeze({ ...noddingFlower.bloom, color: 0x9aaac6, collarColor: 0x5d7450 }),
+  "fern-frond-v3": Object.freeze({ ...fernFrond,
+    branchColors: Object.freeze({ ...fernFrond.branchColors, trunk: 0x778043, petiole: 0x778647 }),
+    leaf: Object.freeze({ ...fernFrond.leaf, color: 0x507437, veinColor: 0x96ac5f, surfacePicking: true }),
   }),
+  "blossom-spray-v2": blossomSpray,
+  "nodding-flower-v2": petalBellFlower,
+  "nodding-flower-v3": petalBellFlower,
 });
 export function getMaterialAppearance(generatorVersion: string): MaterialAppearance {
   const appearance = appearances[generatorVersion];

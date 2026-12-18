@@ -9,10 +9,9 @@ import {
   previewPrune,
   sampleBranch,
   serializePlantGraph,
-  successfulSeatIdentity,
   translatePendingGraph,
   translatePlantBase,
-  validatePlantGraph,
+  validSeatReservation,
   type CutPlan,
   type PlantGraph,
   type Vec3,
@@ -38,7 +37,7 @@ export interface StudioInputMap extends OperationInputMap {
 export interface StudioContextMap extends OperationContextMap {
   insert: Record<string, never>;
   aim: { readonly surfaceGrip?: Readonly<Vec3>; readonly headTilt?: boolean };
-  bend: Record<string, never>;
+  bend: { readonly ring?: import("../core/pairedBend.ts").RingGrab };
   base: Record<string, never>;
   prune: Record<string, never>;
   camera: Record<string, never>;
@@ -90,6 +89,7 @@ export function createDomainAdapters(prevention?: StemPrevention, profile?: Vess
       return bendBranch(graph, {
         branchId: spec.branchId,
         stationDistance: spec.stationDistance,
+        ring: spec.context.ring,
         target: input.target,
       });
     },
@@ -107,15 +107,6 @@ export function createDomainAdapters(prevention?: StemPrevention, profile?: Vess
     updateCamera(_camera, _spec, input) {
       return cloneCameraPose(input.pose);
     },
-    validateInsertReservation(reservation) {
-      const expected = successfulSeatIdentity(reservation.ordinal);
-      return (
-        expected.id === reservation.plantId
-        && expected.seed === reservation.seed
-        && reservation.graph.id === reservation.plantId
-        && reservation.graph.seed === reservation.seed
-        && validatePlantGraph(reservation.graph).length === 0
-      );
-    },
+    validateInsertReservation: validSeatReservation,
   };
 }

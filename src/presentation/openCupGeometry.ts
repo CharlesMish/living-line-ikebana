@@ -15,17 +15,40 @@ function variation(seed: number, channel: number): number {
   return ((value ^ (value >>> 16)) >>> 0) / 4294967296;
 }
 
+function petalForm(seed: number, i: number) {
+  return {
+    angle: i * TAU / PETALS + (variation(seed, 10 + i) - 0.5) * 0.055,
+    length: 0.555 + (variation(seed, 20 + i) - 0.5) * 0.035,
+    lean: (variation(seed, 30 + i) - 0.5) * 0.035,
+    cupping: 0.18 + (variation(seed, 40 + i) - 0.5) * 0.026,
+    phase: variation(seed, 50 + i) * TAU,
+  };
+}
+
+type PetalForm = ReturnType<typeof petalForm>;
+
+function widthAt(envelope: number, t: number): number {
+  return 0.286 * Math.pow(Math.max(0, envelope), 0.48) * (0.82 + 0.18 * t);
+}
+
+/** One edge slides under its neighbor, the other clears the neighbor above.
+ * The signed lift avoids two coincident skins without narrowing the bloom. */
+function petalHeight(form: PetalForm, t: number, across: number, rear: boolean): number {
+  const envelope = Math.sin(Math.PI * t);
+  return 0.012 + 0.05 * across * Math.pow(envelope, 0.68)
+    + form.cupping * Math.pow(t, 1.2) - 0.09 * Math.pow(t, 7)
+    + 0.027 * across * across * envelope
+    + 0.006 * Math.sin(t * Math.PI * 3.4 + form.phase) * Math.pow(Math.abs(across), 3) * envelope
+    + (rear ? -1 : 1) * (0.0025 + 0.003 * (1 - t));
+}
+
 /** Closed, very thin petal: both faces have their own normals and coloration.
  * Sharing edge positions closes the surface without an artificial white rim.
  */
 function petal(seed: number, petalIndex: number): THREE.BufferGeometry {
   const rows = 11, columns = 8;
   const positions: number[] = [], colors: number[] = [], indices: number[] = [];
-  const angle = petalIndex * TAU / PETALS + (variation(seed, 10 + petalIndex) - 0.5) * 0.055;
-  const length = 0.555 + (variation(seed, 20 + petalIndex) - 0.5) * 0.035;
-  const lean = (variation(seed, 30 + petalIndex) - 0.5) * 0.035;
-  const cupping = 0.18 + (variation(seed, 40 + petalIndex) - 0.5) * 0.026;
-  const phase = variation(seed, 50 + petalIndex) * TAU;
+  const form = petalForm(seed, petalIndex), { angle, length, lean } = form;
   const samples: Array<[number, number]> = [[0, 0]];
   for (let row = 1; row < rows; row++) for (let col = 0; col <= columns; col++) {
     samples.push([row / rows, col / columns * 2 - 1]);
@@ -34,14 +57,11 @@ function petal(seed: number, petalIndex: number): THREE.BufferGeometry {
   const count = samples.length;
   for (let side = 0; side < 2; side++) for (const [t, across] of samples) {
     const envelope = Math.sin(Math.PI * t);
-    const width = 0.286 * Math.pow(Math.max(0, envelope), 0.48) * (0.82 + 0.18 * t);
+    const width = widthAt(envelope, t);
     const x = 0.035 + length * t;
     const y = across * width + lean * envelope;
     const edge = Math.pow(Math.abs(across), 3);
-    const z = 0.012 + cupping * Math.pow(t, 1.2) - 0.09 * Math.pow(t, 7)
-      + 0.027 * across * across * envelope
-      + 0.006 * Math.sin(t * Math.PI * 3.4 + phase) * edge * envelope
-      + (side ? -1 : 1) * (0.0025 + 0.003 * (1 - t));
+    const z = petalHeight(form, t, across, side === 1);
     positions.push(x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle), z);
     const throat = Math.pow(1 - t, 2.2);
     const vein = Math.pow(0.5 + 0.5 * Math.cos(across * 4 * Math.PI), 9) * envelope * 0.027;
@@ -96,19 +116,34 @@ export function createOpenCupCalyxGeometry(seed = 0): THREE.BufferGeometry {
   cup.deleteAttribute("uv");
   const parts: THREE.BufferGeometry[] = [cup];
   for (let index = 0; index < PETALS; index++) {
-    const angle = (index + 0.5) * TAU / PETALS;
-    const reach = 0.235 + variation(seed, index + 80) * 0.018;
-    const shape = new THREE.Shape();
-    shape.moveTo(0.045, 0); shape.quadraticCurveTo(0.12, 0.045, reach, 0);
-    shape.quadraticCurveTo(0.12, -0.045, 0.045, 0);
-    const blade = new THREE.ShapeGeometry(shape, 5);
-    blade.deleteAttribute("uv");
-    const pos = blade.getAttribute("position");
-    for (let v = 0; v < pos.count; v++) {
-      const x = pos.getX(v), y = pos.getY(v);
-      pos.setXYZ(v, x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle), -0.027 + 0.024 * Math.pow(x / reach, 1.7));
+    // Each sepal emerges from the same receptacle and rises with the rear
+    // surface of the tucked petal. A separate flat star visibly floats in profile.
+    const form = petalForm(seed, index), reach = 0.232 + variation(seed, index + 80) * 0.018;
+    const cos = Math.cos(form.angle), sin = Math.sin(form.angle);
+    const rows = 7, vertices: number[] = [], triangles: number[] = [];
+    for (let row = 0; row <= rows; row++) {
+      const s = row / rows, end = row === 0 || row === rows;
+      for (const side of (end ? [0] : [-1, 0, 1])) {
+        const x = 0.055 + (reach - 0.055) * s;
+        const y = -0.45 * x + side * 0.035 * Math.pow(Math.sin(Math.PI * s), 0.9);
+        const t = (x - 0.035) / form.length, env = Math.sin(Math.PI * t);
+        const across = (y - form.lean * env) / widthAt(env, t);
+        const seat = THREE.MathUtils.smoothstep(s, 0, 0.49);
+        const z = THREE.MathUtils.lerp(-0.049, petalHeight(form, t, across, true) - 0.003, seat)
+          - 0.009 * Math.sin(Math.PI * s) * (1 - Math.abs(side));
+        vertices.push(x * cos - y * sin, x * sin + y * cos, z);
+      }
     }
-    blade.computeVertexNormals(); parts.push(blade);
+    triangles.push(0, 2, 1, 0, 3, 2);
+    for (let row = 0; row < rows - 2; row++) for (let col = 0; col < 2; col++) {
+      const a = 1 + row * 3 + col;
+      triangles.push(a, a + 1, a + 3, a + 1, a + 4, a + 3);
+    }
+    const last = 1 + (rows - 2) * 3, tip = last + 3;
+    triangles.push(last, last + 1, tip, last + 1, last + 2, tip);
+    const blade = new THREE.BufferGeometry();
+    blade.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+    blade.setIndex(triangles); blade.computeVertexNormals(); parts.push(blade);
   }
   const geometry = mergeGeometries(parts)!;
   parts.forEach(part => part.dispose());

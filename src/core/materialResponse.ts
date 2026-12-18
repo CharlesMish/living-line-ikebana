@@ -60,3 +60,5 @@ export const SILVER_SEED_RESPONSE = Object.freeze({ stem: 0.68, arm: 0.56, stalk
 export const PARASOL_LEAF_RESPONSE = Object.freeze({ stalk: 0.5, shoot: 0.42, neck: 0.18 });
 /** Arching lantern stem and distal arch yield smoothly; drooping lantern stalks stay firm under Bend. */
 export const LANTERN_SPRAY_RESPONSE = Object.freeze({ stem: 0.52, arch: 0.40, stalk: 0.18 });
+/** The older pine leader resists bending more than its two lateral shoots. */
+export const WHITE_PINE_RESPONSE = Object.freeze({ leader: .82, shoot: .58 });

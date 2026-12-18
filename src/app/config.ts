@@ -1,3 +1,5 @@
+import { readMaterialStudy } from "./whitePineStudy.ts";
+import type { MaterialStudy } from "../core/materialCatalog.ts";
 import { readVesselStudy, type VesselProfile } from "../study/vesselProfiles.ts";
 import type { FanLeafDraw, PinnateDraw } from "../presentation/botanicalGeometry.ts";
 import { bendStationsMode, type BendStationsMode } from "./bendStations.ts";
@@ -14,6 +16,7 @@ function drawParam<T extends string>(url: URL, key: string, allowed: readonly T[
 }
 
 export type ExperimentConfig = {
+  materialStudy?: MaterialStudy;
   vesselProfile?: VesselProfile;
   bendVariant: BendVariant;
   bendStationsRequested: boolean;
@@ -73,6 +76,7 @@ export function readExperimentConfig(url = new URL(window.location.href)): Exper
   const bendStationsRequested = url.searchParams.get("experiment") === "bend-stations";
   const place = placeFlagsFrom(url);
   return {
+    materialStudy: readMaterialStudy(url),
     vesselProfile: readVesselStudy(url),
     bendVariant,
     bendStationsRequested,

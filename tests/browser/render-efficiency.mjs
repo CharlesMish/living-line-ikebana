@@ -181,16 +181,24 @@ export async function checkRenderingEfficiency({ browser, baseURL, output, sourc
   try {
     result.candidate = await runHarness({ browser, baseURL, output, sourceRoot, name: "render-efficiency-candidate", expectOptimized: true });
     if (process.env.IKEBANA_RENDER_BASELINE_DIR) {
-      result.baseline = await runHarness({ browser, baseURL, output, sourceRoot: path.resolve(process.env.IKEBANA_RENDER_BASELINE_DIR), name: "render-efficiency-baseline", expectOptimized: false });
-      // The historical renderer predates the natural surface treatment. Keep testing
-      // production defaults above; compare across revisions only with the same art.
+      // The integrated craft studio introduced new petals, stamens and berry
+      // normals even in baseline surface mode. Compare like art in both modes.
+      const referenceRoot = path.resolve(process.env.IKEBANA_RENDER_BASELINE_DIR);
+      result.baseline = await runHarness({ browser, baseURL, output, sourceRoot: referenceRoot,
+        name: "render-efficiency-baseline", expectOptimized: true });
+      result.referenceBaselineSurface = await runHarness({ browser, baseURL, output, sourceRoot: referenceRoot,
+        name: "render-efficiency-reference-baseline-surface", expectOptimized: true, surfaceDraw: "baseline" });
       result.candidateBaselineSurface = await runHarness({ browser, baseURL, output, sourceRoot,
         name: "render-efficiency-candidate-baseline-surface", expectOptimized: true, surfaceDraw: "baseline" });
-      const before = result.baseline.measurement, after = result.candidateBaselineSurface.measurement;
-      assert.deepEqual(before.fixture, result.candidate.measurement.fixture);
-      assert.deepEqual(before.fixture, after.fixture);
-      assert.equal(before.pixelSHA256, after.pixelSHA256, "Old/new source render the same baseline-surface fixture pixels");
-      assert.deepEqual(before.picks, after.picks, "Old/new source collect identical baseline-surface candidates");
+      for (const [mode, reference, candidate] of [
+        ["production", result.baseline, result.candidate],
+        ["baseline", result.referenceBaselineSurface, result.candidateBaselineSurface],
+      ]) {
+        const before = reference.measurement, after = candidate.measurement;
+        assert.deepEqual(before.fixture, after.fixture);
+        assert.equal(before.pixelSHA256, after.pixelSHA256, mode + " artwork matches the integrated craft studio exactly");
+        assert.deepEqual(before.picks, after.picks, mode + " picking matches the integrated craft studio exactly");
+      }
     }
     result.status = "PASS"; return result;
   } catch (error) { result.status = "FAIL"; result.failure = error.stack ?? String(error); throw error;

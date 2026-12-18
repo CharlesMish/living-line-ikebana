@@ -91,10 +91,10 @@ jobs:
           npm ci
           npm run build
 
-      - name: Check out the rendering-efficiency baseline
+      - name: Check out the integrated craft rendering baseline
         uses: actions/checkout@v7
         with:
-          ref: 578591453db2f6b31dd82f4347419c8f1cff7efe
+          ref: 000a4a61d5dca5ce1038c6e8c441d600e3d4b7e0
           path: .ci-render-baseline
           persist-credentials: false
 

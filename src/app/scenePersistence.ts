@@ -1,6 +1,7 @@
 import { WHITE_PINE_VERSION } from "../core/japaneseWhitePine.ts";
 import type { MaterialStudy } from "../core/materialCatalog.ts";
-import { greensStudy, berryStudy, readMaterialStudy, woodStudy } from "./whitePineStudy.ts";
+import { readFlowers, type FlowerTray } from "./flowerTray.ts";
+import { flowerStudy, greensStudy, berryStudy, readMaterialStudy, woodStudy } from "./whitePineStudy.ts";
 import { canonicalCameraPose, type CameraPose } from "./camera.ts";
 import { DEFAULT_SCENE, validateScene, type SceneSettings } from "./scene.ts";
 import { GARDEN_LIMIT, parseGarden, validateArrangement, validateEntry, type GardenEntry, type GardenStorage } from "./garden.ts";
@@ -8,6 +9,7 @@ import type { CanonicalPlantGraph } from "../core/index.ts";
 
 const browserStorage: GardenStorage = { getItem: key => localStorage.getItem(key), setItem: (key, value) => localStorage.setItem(key, value) };
 export interface SceneStudioDocument {
+  flowerTray?: FlowerTray;
   storageVersion: 2;
   savedAt: string;
   nextSuccessfulOrdinal: number;
@@ -30,7 +32,9 @@ export function parseSceneStudio(raw: string): SceneStudioDocument {
   const legacy = source.storageVersion === 1;
   const arrangement = validateArrangement({ plants: source.plants, successfulPlantOrdinal: source.nextSuccessfulOrdinal - 1,
     camera: legacy ? canonicalCameraPose("front") : source.camera }, Infinity);
-  return { storageVersion: 2, savedAt: source.savedAt, nextSuccessfulOrdinal: arrangement.successfulPlantOrdinal + 1,
+  return { storageVersion: 2,
+    ...(source.flowerTray === undefined ? {} : { flowerTray: readFlowers(source.flowerTray, arrangement.plants) }),
+    savedAt: source.savedAt, nextSuccessfulOrdinal: arrangement.successfulPlantOrdinal + 1,
     plants: plantsInSavedOrder(source.plants, arrangement.plants), camera: arrangement.camera, scene: legacy ? { ...DEFAULT_SCENE } : validateScene(source.scene) };
 }
 export function parseSceneGarden(raw: string): { gardenVersion: 2; entries: GardenEntry[] } {
@@ -81,24 +85,26 @@ export class SceneCommittedStore {
   private readonly bytes: VersionedBytes;
   loaded: SceneStudioDocument | null = null;
   error = false;
-  constructor(key: string, legacyKey: FallbackKeys, private readonly current: () => { scene: SceneSettings; camera: CameraPose }, storage?: GardenStorage) {
+  constructor(key: string, legacyKey: FallbackKeys, private readonly current: () => { scene: SceneSettings; camera: CameraPose }, storage?: GardenStorage, private readonly flowers = false) {
     this.bytes = new VersionedBytes(key, legacyKey, storage);
   }
   load(): SceneStudioDocument | null {
     try {
       const raw = this.bytes.read(); this.loaded = raw === null ? null : parseSceneStudio(raw);
+      if (this.loaded && this.flowers !== Boolean(this.loaded.flowerTray)) throw new Error("Unexpected tray edition");
       this.bytes.readable = true; this.error = false; return this.loaded;
     } catch { this.loaded = null; this.error = true; return null; }
   }
-  save(nextSuccessfulOrdinal: number, plants: CanonicalPlantGraph[], settings = this.current()) {
+  save(nextSuccessfulOrdinal: number, plants: CanonicalPlantGraph[], settings = this.current(), flowerTray?: FlowerTray) {
     try {
-      const value = { storageVersion: 2, savedAt: new Date().toISOString(), nextSuccessfulOrdinal, plants, ...settings };
+      if (this.flowers !== Boolean(flowerTray)) return false;
+      const value = { storageVersion: 2, flowerTray, savedAt: new Date().toISOString(), nextSuccessfulOrdinal, plants, ...settings };
       const checked = parseSceneStudio(JSON.stringify(value));
       this.bytes.write(JSON.stringify(checked)); return true;
     } catch { return false; }
   }
   /** Explicit test/fresh operation writes an empty v2 document; never deletes legacy. */
-  clear() { this.save(1, []); }
+  clear(tray?: FlowerTray) { this.save(1, [], undefined, tray); }
 }
 export class SceneGardenStore {
   private readonly bytes: VersionedBytes;
@@ -158,6 +164,10 @@ export function sceneStorageKeys(url: URL, workbench: boolean, vesselStudy?: str
     const winter = woodStudy(url);
     const edition = winter ? "ikebana-winter-bark-study-v1" : "ikebana-white-pine-study-v1";
     const scope = `:${vesselStudy ?? "original"}:${workbench ? "workbench-" : ""}`;
+    if (flowerStudy(url)) {
+      const study = "ikebana-four-flowers-v1" + scope;
+      return { studio: study + "studio-v2", garden: study + "garden-v2", telemetry: study + "telemetry-v1" };
+    }
     if (winter && berryStudy(url)) {
       const study = (greensStudy(url) ? "ikebana-greens-study-v1" : "ikebana-berry-study-v1") + scope;
       return { studio: study + "studio-v2", garden: study + "garden-v2", telemetry: study + "telemetry-v1",

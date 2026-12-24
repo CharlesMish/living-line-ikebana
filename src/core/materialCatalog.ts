@@ -3,7 +3,8 @@ import { createFernFrondV3 } from "./fernFrondV3.ts";
 import { createSilverSeedV2 } from "./silverSeedV2.ts";
 import { createBareBranchV2 } from "./bareBranchV2.ts";
 import { createBerryTwigV2 } from "./berryTwigV2.ts";
-import { BARE_V2, BERRY_V2, LEAFY_V2, FERN_V3, SILVER_V2 } from "./specimen.ts";
+import { createBlossomSprayV3 } from "./blossomSprayV3.ts";
+import { BLOSSOM_V3, BARE_V2, BERRY_V2, LEAFY_V2, FERN_V3, SILVER_V2 } from "./specimen.ts";
 import { createJapaneseWhitePine, WHITE_PINE_ID, WHITE_PINE_VERSION } from "./japaneseWhitePine.ts";
 import { createParasolLeaf, PARASOL_LEAF_VERSION } from "./parasolLeaf.ts";
 import { createStarryPincushionV2, STARRY_PINCUSHION_V2_VERSION } from "./starryPincushionV2.ts";
@@ -187,6 +188,7 @@ const generatorRegistry: readonly GeneratorDefinition[] = Object.freeze([
   fernFrondV1,
   fernFrondV2,
   blossomSprayV2,
+  Object.freeze({ generatorVersion: BLOSSOM_V3, generate: createBlossomSprayV3 }),
   noddingFlowerV2,
   noddingFlowerV3,
   compactFlowerV1,

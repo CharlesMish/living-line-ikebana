@@ -1,7 +1,13 @@
 import { WHITE_PINE_ID } from "../core/japaneseWhitePine.ts";
 import type { MaterialStudy } from "../core/materialCatalog.ts";
 
+export function flowerStudy(url: URL) {
+  const baked = (globalThis as { __LL_FLOWERS__?: boolean }).__LL_FLOWERS__;
+  return (url.searchParams.get("flowers") ?? (baked ? "1" : "0")) === "1";
+}
+
 export function greensStudy(url: URL) {
+  if (flowerStudy(url)) return true;
   const baked = (globalThis as { __LL_GREENS__?: boolean }).__LL_GREENS__;
   return (url.searchParams.get("greens") ?? (baked ? "1" : "0")) === "1";
 }
@@ -13,7 +19,7 @@ export function berryStudy(url: URL) {
 
 export function woodStudy(url: URL) {
   const baked = (globalThis as { __LL_WOOD__?: boolean }).__LL_WOOD__;
-  return (url.searchParams.get("wood") ?? (baked || berryStudy(url) ? "1" : "0")) === "1";
+  return flowerStudy(url) || (url.searchParams.get("wood") ?? (baked || berryStudy(url) ? "1" : "0")) === "1";
 }
 
 export function readMaterialStudy(url: URL, baked = (globalThis as { __LL_WHITE_PINE_STUDY__?: boolean }).__LL_WHITE_PINE_STUDY__): MaterialStudy | undefined {

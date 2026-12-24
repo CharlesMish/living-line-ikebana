@@ -33,7 +33,7 @@ export class WoodStock {
     this.next.clear();
     const used = new Set<number>();
     for (const plant of plants) {
-      if (!plant.specimen) continue;
+      if (!plant.specimen || plant.specimen.habit === "four-flowers") continue;
       used.add(plant.seed);
       const { habit } = plant.specimen;
       this.next.set(habit, Math.max(this.next.get(habit) ?? 0, plant.seed + sequences.get(habit)!.step));

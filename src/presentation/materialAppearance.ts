@@ -290,6 +290,7 @@ const appearances: Readonly<Record<string, MaterialAppearance>> = Object.freeze(
     leaf: Object.freeze({ ...fernFrond.leaf, color: 0x507437, veinColor: 0x96ac5f, surfacePicking: true }),
   }),
   "blossom-spray-v2": blossomSpray,
+  "blossom-spray-v3": blossomSpray,
   "nodding-flower-v2": petalBellFlower,
   "nodding-flower-v3": petalBellFlower,
 });

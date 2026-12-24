@@ -1,4 +1,4 @@
-import { readMaterialStudy } from "./whitePineStudy.ts";
+import { flowerStudy, readMaterialStudy } from "./whitePineStudy.ts";
 import type { MaterialStudy } from "../core/materialCatalog.ts";
 import { readVesselStudy, type VesselProfile } from "../study/vesselProfiles.ts";
 import type { FanLeafDraw, PinnateDraw } from "../presentation/botanicalGeometry.ts";
@@ -65,7 +65,7 @@ export function bakedPlaceMode(scope: typeof globalThis = globalThis): "off" | "
 }
 
 export function placeFlagsFrom(url: URL, baked = bakedPlaceMode()): { placeCue: boolean; placeTap: boolean } {
-  const placeTap = url.searchParams.get("placeTap") === "1" || baked === "tap";
+  const placeTap = flowerStudy(url) || url.searchParams.get("placeTap") === "1" || baked === "tap";
   const placeCue = placeTap || url.searchParams.get("placeCue") === "1" || baked === "cue";
   return { placeCue, placeTap };
 }

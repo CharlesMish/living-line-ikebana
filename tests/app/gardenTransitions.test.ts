@@ -1,3 +1,4 @@
+import { freshFlowers, reserveFlower } from "../../src/app/flowerTray.ts";
 import { DEFAULT_SCENE, sceneProfile } from "../../src/app/scene.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
@@ -433,4 +434,83 @@ test("Garden viewing cannot retry-save a kept document over the unsaved working 
   app.handleUICommand({ kind: "retry-working-save" }, {});
   assert.equal(writes.length, 1); assert.equal(app.workingSavePending, false);
   assert.deepEqual(app.coordinator.getDocumentSnapshot(), committed);
+});
+
+
+function flowerHarness() {
+  const {app} = harness();
+  app.tray = freshFlowers();
+  app.replaceCoordinator(new Map(), 0);
+  const items = new Map<string,string>();
+  const open = () => new SceneCommittedStore("flowers", undefined, () => ({
+    scene: app.scene, camera: app.coordinator.getDocumentSnapshot().camera,
+  }), { getItem: key=>items.get(key)??null, setItem:(key,value)=>{items.set(key,value);} }, true);
+  app.store = open();
+  app.store.load();
+  const insert = (slot: number, how = "take") => {
+    const reserve = reserveFlower(app.tray,slot,app.coordinator.getDebugState().successfulPlantOrdinal+1);
+    const coordinator = app.coordinator;
+    assert.equal(coordinator.beginInsert(8,reserve,{}, { base:{x:.2,y:.55,z:0}, valid:how!=="miss" }).ok,true);
+    if (how==="cancel") coordinator.cancel(8,"explicit-cancel");
+    else coordinator.release(8);
+  };
+  return { app, items, open, insert };
+}
+
+test("Four Flowers saves a single revision through C, cancel A, miss A, A, Undo, reload and B", () => {
+  const {app,items,open,insert} = flowerHarness();
+  const first = JSON.parse(JSON.stringify(app.tray));
+  insert(2);
+  const before = items.get("flowers")!;
+  assert.equal(JSON.parse(before).plants[0].seed,2286);
+  insert(0,"cancel");
+  insert(0,"miss");
+  assert.equal(items.get("flowers"),before);
+  insert(0);
+  assert.equal(JSON.parse(items.get("flowers")!).plants[1].seed,1842);
+  const save = app.store.save;
+  app.store.save = () => false;
+  assert.equal(app.coordinator.commandUndo().ok,false);
+  assert.equal(app.tray.slots[0].seed,30001);
+  app.store.save = save;
+  assert.equal(app.coordinator.commandUndo().ok,true);
+  app.store = open();
+  const loaded = app.store.load();
+  assert.deepEqual(loaded.flowerTray,JSON.parse(before).flowerTray);
+  assert.equal(loaded.nextSuccessfulOrdinal,3);
+  assert.deepEqual(loaded.flowerTray.slots[1],first.slots[1]);
+  app.tray = loaded.flowerTray;
+  app.replaceCoordinator(new Map(loaded.plants.map((p:any)=>[p.id,fromCanonicalPlantGraph(p)])),2);
+  insert(1);
+  assert.equal(app.coordinator.getDocumentSnapshot().plants.get("plant-3").seed,1879);
+  const current = items.get("flowers")!;
+  assert.equal(app.coordinator.commandRemoveSelected().ok,true);
+  assert.deepEqual(JSON.parse(items.get("flowers")!).flowerTray,JSON.parse(current).flowerTray);
+  assert.equal(app.coordinator.commandUndo().ok,true);
+  assert.deepEqual(JSON.parse(items.get("flowers")!).plants,JSON.parse(current).plants);
+});
+
+test("Four Flowers Retry keeps the exact replacement and corrupt tray bytes block writes", () => {
+  const {app,items,open,insert} = flowerHarness();
+  const save = app.store.save;
+  app.store.save = () => false;
+  insert(1);
+  assert.equal(app.workingSavePending,true);
+  assert.equal(items.size,0);
+  const expected = JSON.stringify(app.tray);
+  app.store.save = save;
+  app.retryWorkingSave();
+  assert.equal(app.workingSavePending,false);
+  assert.equal(JSON.stringify(open().load()!.flowerTray),expected);
+  const broken = JSON.parse(items.get("flowers")!);
+  broken.flowerTray.slots.pop();
+  for (const doc of [broken,{...broken,flowerTray:undefined}]) {
+    const raw = JSON.stringify(doc);
+    items.set("flowers",raw);
+    const store = open();
+    assert.equal(store.load(),null);
+    assert.equal(store.error,true);
+    assert.equal(store.save(1,[],undefined,freshFlowers()),false);
+    assert.equal(items.get("flowers"),raw);
+  }
 });

@@ -1331,8 +1331,8 @@ noscript {
 .app-shell[data-garden-viewing="true"] #tour-practice, .app-shell[data-garden-viewing="true"] #studio-tour footer { display: none; }
 
 /* The branch sheet belongs to the opt-in wood study. */
-#wood-open { padding: .35rem .65rem; min-height: 44px; background: var(--paper-solid); border: 1px solid var(--line); border-radius: .7rem; }
-.source-and-stock:has(#wood-open:not([hidden])) {
+:is(#wood-open, #flower-open) { padding: .35rem .65rem; min-height: 44px; background: var(--paper-solid); border: 1px solid var(--line); border-radius: .7rem; }
+.source-and-stock:has(:is(#wood-open, #flower-open):not([hidden])) {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: stretch; gap: .25rem; min-width: 0;
 }
 .wood-profile { width: 2.5rem; height: 2.6rem; color: #51382b; }
@@ -1363,14 +1363,14 @@ noscript {
   .material-card:has(.wood-profile) :is(.material-grip,.wood-profile) { display: none; }
 }
 @media (max-width: 640px) {
-  .material-dock:has(#wood-open:not([hidden])) { flex-basis: 100%; }
+  .material-dock:has(:is(#wood-open, #flower-open):not([hidden])) { flex-basis: 100%; }
   .wood-options svg { height: 32vw; }
   .wood-options small { display: none; }
-  #wood-open { font-size: .85rem; padding: .2rem .4rem; }
+  :is(#wood-open, #flower-open) { font-size: .85rem; padding: .2rem .4rem; }
 }
 @media (max-width: 480px) {
-  .app-shell[data-place-tap="true"] .source-and-stock:has(#wood-open:not([hidden])) { grid-column: 1; grid-row: 2; }
-  .app-shell[data-place-tap="true"] .source-and-stock:has(#wood-open:not([hidden])) .material-card { grid-column: 1; grid-row: 1; }
+  .app-shell[data-place-tap="true"] .source-and-stock:has(:is(#wood-open, #flower-open):not([hidden])) { grid-column: 1; grid-row: 2; }
+  .app-shell[data-place-tap="true"] .source-and-stock:has(:is(#wood-open, #flower-open):not([hidden])) .material-card { grid-column: 1; grid-row: 1; }
 }
 
 #green-families:not([hidden]) {
@@ -1385,4 +1385,48 @@ noscript {
 #green-families:not([hidden]) + .wood-options { margin-top: .75rem; }
 @media (max-width: 380px) {
   #green-families:not([hidden]) + .wood-options strong { font-size: .9rem; overflow-wrap: anywhere; }
+}
+
+/* Four Flowers keeps the bowl visible beside the paper tray. */
+#flower-sheet {
+  position: fixed; inset: 0 auto 0 max(1rem, var(--safe-left)); margin: auto 0;
+  width: min(33rem, 43vw); max-height: 88dvh; overflow: auto;
+  padding: clamp(.85rem, 1.6vw, 1.4rem); color: var(--ink); background: #f9f6ed;
+  border: 1px solid var(--line); box-shadow: var(--shadow); border-radius: 1rem;
+}
+#flower-sheet::backdrop { background: rgb(44 46 35 / .06); }
+.flower-header { display: flex; align-items: center; justify-content: space-between; }
+.flower-header span { color: #935647; font: 600 .68rem/1.4 system-ui; letter-spacing: .14em; text-transform: uppercase; }
+.flower-header h1 { font: 400 clamp(1.65rem, 3vw, 2.15rem)/1.15 Georgia,serif; margin: .2rem 0; letter-spacing: -.03em; }
+.flower-slots, .flower-turn { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: .4rem; }
+.flower-slots { margin: .85rem 0 .55rem; }
+.flower-slots button {
+  display: grid; background: #f2eee1; padding: .24rem .2rem .5rem; min-width: 0;
+  border: 1px solid var(--line); border-radius: .7rem; color: var(--moss-dark); font: 1.1rem Georgia,serif;
+}
+.flower-slots img { width: 100%; height: min(29dvh, 12rem); object-fit: contain; }
+.flower-slots button:hover { background: #eae6d9; }
+.flower-slots [aria-pressed="true"] { border-color: var(--moss); background: #e9eddf; }
+.flower-turn { background: #efece0; border-radius: .65rem; padding: .15rem; }
+.flower-turn button, #flower-original { border: none; background: transparent; color: var(--moss-dark); font-size: .9rem; min-height: 44px; padding: .2rem; }
+.flower-turn [aria-pressed="true"] { background: var(--moss); color: white; border-radius: .55rem; }
+#flower-sheet p { margin: .85rem 0 .15rem; color: #51594c; font: .88rem/1.4 system-ui; }
+#flower-original { text-decoration: underline; text-underline-offset: .24em; padding: 0; }
+@media (max-width: 840px) {
+  #flower-sheet { inset: max(.75rem, var(--safe-top)) 0 auto; margin: 0 auto; width: min(32rem, 96vw); max-height: 94dvh; }
+  .flower-slots img { height: min(32vw, 19dvh); }
+}
+/* Reposition only the displayed canvas while the modal owns input. The
+ * camera, pick coordinates after dismissal and captured images stay put. */
+.app-shell:has(#flower-sheet[open]) .studio { background: #eee9dd; }
+.app-shell:has(#flower-sheet[open]) .studio > canvas { transform: translateX(min(22vw, 17rem)); mask-image: linear-gradient(to right, transparent, black 12%); }
+@media (max-width: 840px) {
+  .app-shell:has(#flower-sheet[open]) .studio > canvas { transform: translateY(19dvh) scale(.9); mask-image: linear-gradient(to bottom, transparent, black 15%); }
+  .app-shell:has(#flower-sheet[open]) :is(.status-pill,.craft-cue,#tour-start) { visibility: hidden; }
+}
+
+@media (max-width: 840px) and (max-height: 735px) {
+  #flower-sheet p { display: none; }
+  .flower-slots { margin: .3rem 0; }
+  .flower-slots img { height: 15dvh; }
 }

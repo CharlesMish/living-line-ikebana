@@ -32,7 +32,7 @@ const forms = {
   fork: ["High fork", "Room beneath"],
   elbow: ["Returning elbow", "An open window"],
 } as const;
-export const woodName = (habit: GrowthHabit) => forms[habit][0];
+export const woodName = (habit: GrowthHabit | "four-flowers") => habit === "four-flowers" ? "Blossom spray" : forms[habit][0];
 
 /** Project the actual unseated points. All three drawings share a scale and
  * baseline. Turning the paper preview never edits the plant. */

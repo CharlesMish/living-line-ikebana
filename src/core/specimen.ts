@@ -1,5 +1,16 @@
 import type { PlantGraph } from "./types.ts";
 
+export const BLOSSOM_V3 = "blossom-spray-v3";
+export const SPRAY_REFERENCES = [1842, 1879, 2286] as const;
+
+/** Saltwater 05 used these part names. Keeping them preserves the tiny
+ * differences in each petal, right down to its seeded surface. */
+export function blossomIdentity(seed: number) {
+  const key = seed === 1842 ? "Saltwater-4" : seed === 1879 ? "Saltwater-5"
+    : seed === 2286 ? "Saltwater-16" : "spray-" + seed;
+  return { key, habit: "four-flowers" as const };
+}
+
 export const BARE_V2 = "bare-branch-v2";
 export const BERRY_V2 = "berry-twig-v2";
 export const BERRY_HABITS = ["four", "ladder", "rain"] as const;
@@ -20,7 +31,7 @@ export type Habit = typeof HABITS[number];
  * to recover taper arbitrarily far back from an old cut. */
 export interface Specimen {
   readonly key: string;
-  readonly habit: GrowthHabit;
+  readonly habit: GrowthHabit | "four-flowers";
   readonly lengths: Readonly<Record<string, number>>;
 }
 
@@ -74,23 +85,50 @@ function checkGreenStock(graph: PlantGraph, habit: GreenHabit, lengths: Readonly
   }
 }
 
+/** Count the original supports, even after a whole group has been cut. */
+function checkSpray(graph: PlantGraph, key: string, lengths: Readonly<Record<string, number>>) {
+  const groups = graph.branches.size - 5;
+  const stem = graph.branches.get(graph.rootBranchId);
+  if (stem?.kind !== "trunk" || (groups !== 2 && groups !== 3) || graph.organs.size !== 4)
+    throw new Error("Incomplete spray");
+  let count = 0;
+  for (let i = 1; i <= groups; i++) {
+    const arm = graph.branches.get(key + ":group-" + i);
+    if (arm?.kind !== "lateral" || arm.parentId !== stem.id || arm.parentDistance > lengths[stem.id])
+      throw new Error("Invalid blossom group");
+    for (let j = 1; j <= 2; j++) {
+      const index = i + "-" + j;
+      const stalk = graph.branches.get(key + ":stalk-" + index);
+      if (!stalk && j === 2 && groups === 3) continue;
+      const flower = graph.organs.get(key + ":bloom-" + index);
+      if (stalk?.kind !== "pedicel" || stalk.parentId !== arm.id || stalk.parentDistance > lengths[arm.id]
+        || flower?.kind !== "bloom" || flower.branchId !== stalk.id || flower.distance !== lengths[stalk.id])
+        throw new Error("Invalid flower attachment");
+      count++;
+    }
+  }
+  if (count !== 4) throw new Error("Invalid blossom count");
+}
+
 export function readSpecimen(graph: PlantGraph, value: unknown): Specimen | undefined {
+  const spray = graph.generatorVersion === BLOSSOM_V3 ? blossomIdentity(graph.seed) : undefined;
   const fruiting = graph.generatorVersion === BERRY_V2;
   const green = graph.generatorVersion === LEAFY_V2 ? leafyIdentity(graph.seed)
     : graph.generatorVersion === FERN_V3 ? fernIdentity(graph.seed)
     : graph.generatorVersion === SILVER_V2 ? silverIdentity(graph.seed) : undefined;
-  if (!green && !fruiting && graph.generatorVersion !== BARE_V2) {
+  if (!spray && !green && !fruiting && graph.generatorVersion !== BARE_V2) {
     if (graph.schemaVersion !== 1 || value !== undefined) throw new Error("Unexpected specimen data");
     return;
   }
-  const { key, habit } = green ?? (fruiting ? berryIdentity(graph.seed) : woodIdentity(graph.seed));
+  const { key, habit } = spray ?? green ?? (fruiting ? berryIdentity(graph.seed) : woodIdentity(graph.seed));
   const source = value as Partial<Specimen> | null;
   if (graph.schemaVersion !== 2 || source?.key !== key || source.habit !== habit
     || !source.lengths || typeof source.lengths !== "object" || Array.isArray(source.lengths)
-    || Object.keys(source.lengths).length !== graph.branches.size || graph.rootBranchId !== key + ":leader") {
+    || Object.keys(source.lengths).length !== graph.branches.size || graph.rootBranchId !== key + (spray ? ":stem" : ":leader")) {
     throw new Error("Invalid cutting specimen");
   }
-  if (green) checkGreenStock(graph, green.habit, source.lengths);
+  if (spray) checkSpray(graph, key, source.lengths);
+  else if (green) checkGreenStock(graph, green.habit, source.lengths);
   else if (fruiting) {
     const count = graph.organs.size;
     const valid = habit === "four" ? count === 4 : habit === "ladder" ? count >= 12 && count <= 15 : count === 7 || count === 8;

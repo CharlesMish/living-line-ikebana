@@ -29,6 +29,12 @@ function risingArm(base: Vec3, length: number, tangent: Vec3, side: Vec3): Vec3[
  * Randomness is consumed only during construction.
  */
 export function createBlossomSprayV2(id: string, seed: number, base: Vec3): PlantGraph {
+  return growBlossomSpray(id, seed, base, false);
+}
+
+/** Both editions share geometry. Always spend the count draw so that seeds
+ * which already had four flowers keep every point and organ attribute. */
+export function growBlossomSpray(id: string, seed: number, base: Vec3, fourOnly: boolean): PlantGraph {
   const random = new Mulberry32(seed);
   const graph: PlantGraph = {
     schemaVersion: SCHEMA_VERSION,
@@ -43,7 +49,7 @@ export function createBlossomSprayV2(id: string, seed: number, base: Vec3): Plan
   const length = 4.35 + random.next() * 0.3;
   const azimuth = random.next() * Math.PI * 2;
   const groupCount = random.next() < 0.58 ? 3 : 2;
-  const flowerCounts = allotFlowers(groupCount, random);
+  const flowerCounts = allotFlowers(groupCount, random, fourOnly);
   const lean = 0.04 + random.next() * 0.03;
   const stem = addBranch(graph, {
     id: graph.rootBranchId,
@@ -122,8 +128,9 @@ export function createBlossomSprayV2(id: string, seed: number, base: Vec3): Plan
 }
 
 /** Four, five, or six flowers, with every group carrying at least one. */
-function allotFlowers(groupCount: number, random: Mulberry32): number[] {
-  const total = 4 + Math.floor(random.next() * 3);
+function allotFlowers(groupCount: number, random: Mulberry32, fourOnly: boolean): number[] {
+  const count = 4 + Math.floor(random.next() * 3);
+  const total = fourOnly ? 4 : count;
   if (groupCount === 2) {
     if (total === 4) return [2, 2];
     if (total === 6) return [3, 3];

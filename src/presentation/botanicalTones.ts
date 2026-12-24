@@ -33,7 +33,7 @@ export const BOTANICAL_FAMILIES = [
     tone("ivory", "Warm ivory", { bloom: 0xe7d8b7 }), tone("plum", "Muted plum", { bloom: 0x98708e })] },
   { id: "flower-volume", label: "Flower volume", versions: ["flower-volume-v1"], more: true, tones: [natural,
     tone("peach", "Dusty peach", { bloom: 0xd6a089 }), tone("plum", "Deep plum", { bloom: 0x8e587a })] },
-  { id: "blossom-spray", label: "Blossom spray", versions: ["blossom-spray-v1", "blossom-spray-v2"], tones: [natural,
+  { id: "blossom-spray", label: "Blossom spray", versions: ["blossom-spray-v1", "blossom-spray-v2", "blossom-spray-v3"], tones: [natural,
     tone("butter", "Butter cream", { bloom: 0xe8d898 }), tone("mauve", "Pale mauve", { bloom: 0xc3a5cb })] },
   { id: "nodding-flower", label: "Nodding flower", versions: ["nodding-flower-v1", "nodding-flower-v2", "nodding-flower-v3"], tones: [natural,
     tone("violet", "Blue violet", { bloom: 0x8c7abd }), tone("pearl", "Pearl lilac", { bloom: 0xd4c9dc })] },

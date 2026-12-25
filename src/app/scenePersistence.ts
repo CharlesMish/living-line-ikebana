@@ -55,7 +55,7 @@ export function parseSceneGarden(raw: string): { gardenVersion: 2; entries: Gard
 type FallbackKeys = string | string[] | undefined;
 
 /** The first existing document wins, including an explicitly emptied bowl.
- * Only the primary key is writable. Keep stale checks for every source. */
+ * Only the primary key is writable. Watch fallbacks until the primary exists. */
 class VersionedBytes {
   private readonly keys: string[];
   private snapshot: (string | null)[] = [];
@@ -73,7 +73,8 @@ class VersionedBytes {
   }
   write(raw: string) {
     if (!this.readable) throw new Error("Saved data could not be opened. Existing bytes are preserved.");
-    if (this.values().some((value, i) => value !== this.snapshot[i])) throw new Error("Saved data changed in another tab. Reload before saving.");
+    const watched = this.snapshot[0] === null ? this.keys : [this.key];
+    if (watched.some((key, i) => this.storage.getItem(key) !== this.snapshot[i])) throw new Error("Saved data changed in another tab. Reload before saving.");
     this.storage.setItem(this.key, raw); this.snapshot[0] = raw;
   }
 }

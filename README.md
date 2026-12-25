@@ -67,7 +67,7 @@ npm run dev
 
 Then open the local URL on desktop or on a phone on the same network.
 
-The public project page is deployed from `main` by [`.github/workflows/pages.yml`](.github/workflows/pages.yml). In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The public URL is `https://charlesmish.github.io/living-line-ikebana/`. Its entry and downloadable standalone use the **Quiet Greens** tap + drag build; `drag.html` retains drag-only play. `build-info.json` records the deployed source commit and file hashes. The Pages job builds the existing placement variants and selects these entry files after verification; local development defaults are unchanged.
+The public project page is deployed from `main` by [`.github/workflows/pages.yml`](.github/workflows/pages.yml). In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**. The public URL is `https://charlesmish.github.io/living-line-ikebana/`. Its entry and downloadable standalone use the **Quiet Greens** tap + drag build. The older drag-only edition at `drag.html` omits Forms and Japanese white pine. On Pages, Quiet Greens can read the older bowl and Garden until each has its own save. Later edits to the older edition stay separate. `build-info.json` records the deployed source commit and file hashes. The Pages job builds the existing placement variants and selects these entry files after verification; local development defaults are unchanged.
 
 For a production build and a self-contained file:
 

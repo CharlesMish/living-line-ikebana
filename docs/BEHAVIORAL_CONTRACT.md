@@ -619,7 +619,7 @@ bare wood in that bowl. Reset restores Wild Cherry here. A prior explicit legacy
 tone remains readable and visible while selected. Existing v1 wood with no tone
 retains its original appearance. Untoned v2 specimens use Wild Cherry.
 
-Only v2 stock gets the additional asymmetric flares, occasional healed scar
+The v2 winter wood study adds asymmetric flares, occasional healed scars
 and denser visible rings. Collar placement includes inactive child records.
 Bark, old wounds and taper use permanent stock distance, independent of edit
 history and tone. Changing tones never replaces geometry. New pruning exposes
@@ -629,8 +629,10 @@ no graph, picking or gesture changes. See [the study](development/WINTER_WOOD.md
 The natural surface pass gives Japanese white pine a plated leader and lighter
 shoots. Flowering branch, Lobed-leaf branch and v1 Berry twig carry grain over
 their selected wood tones. These surfaces use stock distance through the cut
-preview, a committed cut and a reload. The bark leaves petioles, pedicels,
-silhouettes, gesture targets and the existing Bare branch tone rules alone.
+preview, a committed cut and a reload. At the foot of each pine shoot, extra
+surface rings form a flared collar. Normals and grain blend into the leader
+in the material frame of the original attachment. The leader, branch paths,
+stored stock, hit proxies, petioles, pedicels and Bare branch tones stay fixed.
 
 ### Botanical tones (October 13)
 

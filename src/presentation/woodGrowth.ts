@@ -1,3 +1,4 @@
+import { WHITE_PINE_VERSION } from "../core/japaneseWhitePine.ts";
 import type { Branch, PlantGraph } from "../core/types.ts";
 import { sampleBranch } from "../core/arcLength.ts";
 import { sampleMaterialFrame, transportNormal } from "../core/frames.ts";
@@ -47,7 +48,11 @@ export function grownWood(graph: PlantGraph, branch: Branch, shape: StemShape,
       return {at:b.parentDistance, width, angle:phase(b.id)};
     });
   const base = shape.baseRadius, spin = phase(branch.id);
-  if (branch.parentId) addRings(0,base*.32,1,12);
+  const pine = graph.generatorVersion === WHITE_PINE_VERSION;
+  if (branch.parentId) {
+    if (pine) addRings(0,base*.23,1,24);
+    else addRings(0,base*.32,1,12);
+  }
   const old = oldCut(graph,branch);
   if (old) addRings(old.at,old.halfLength*.21,-7,7);
   stations.sort((a,b) => a-b);
@@ -72,6 +77,13 @@ export function grownWood(graph: PlantGraph, branch: Branch, shape: StemShape,
     if (branch.parentId) {
       const side = Math.cos(a-spin);
       const u = s/base;
+      if (pine) {
+        // The collar spreads at the surface of the larger limb, then
+        // draws in gradually. Keep the buried base inside the leader.
+        const lip = 1.31 + .21*side;
+        const flare = (.41 + .09*side)*gaussian((u-lip)/(u < lip ? .91 : 1.16));
+        return shape.radiusAt(s,a)*(1+flare);
+      }
       const shoulder = 1.06+.32*side+.11*Math.sin(2*a+spin);
       swell += (.285+.105*side)*gaussian((u-shoulder)/1.39)
         + .073*gaussian((u-shoulder-.69)/.41);

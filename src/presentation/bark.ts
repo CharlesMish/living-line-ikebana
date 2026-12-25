@@ -149,7 +149,8 @@ export function barkCoords(geometry:T.BufferGeometry, stations:readonly number[]
   attribute.needsUpdate=true;
 }
 
-export function dressBark(mat:T.MeshStandardMaterial, seed:number, radius:number, length:number, mode:{ value:number }, old?:OldCut) {
+export function dressBark(mat:T.MeshStandardMaterial, seed:number, radius:number, length:number, mode:{ value:number }, old?:OldCut, pineShoot=false) {
+  if (pineShoot) mat.defines = { ...mat.defines, PINE_SHOOT: 1 };
   const previous=mat.onBeforeCompile;
   const params=new T.Vector4((seed&65535)/65536,(seed>>>16)/65536,radius,length);
   mat.onBeforeCompile=(shader,renderer)=>{
@@ -161,7 +162,14 @@ export function dressBark(mat:T.MeshStandardMaterial, seed:number, radius:number
     shader.uniforms.greyMap={value:mode.value===3 ? (pine??=bake(true,true)) : (grey??=bake(true))};
     shader.vertexShader="attribute vec4 barkFrame; varying vec4 vBark;\n"+shader.vertexShader
       .replace("#include <begin_vertex>","#include <begin_vertex>\nvBark=barkFrame;");
+    if (pineShoot) {
+      shader.vertexShader="attribute vec4 pineJoin; varying vec4 vJoin;\n"+shader.vertexShader
+        .replace("vBark=barkFrame;","vBark=barkFrame; vJoin=pineJoin;");
+    }
     shader.fragmentShader=`
+      #ifdef PINE_SHOOT
+        varying vec4 vJoin;
+      #endif
       varying vec4 vBark;
       uniform vec4 barkStock, oldCut;
       uniform sampler2D redMap, greyMap;
@@ -204,6 +212,17 @@ export function dressBark(mat:T.MeshStandardMaterial, seed:number, radius:number
 
         relief=.00053*ridge+(tissue.g-.5)*(.0016+.0022*silver)*(.34+.66*age);
         if(barkMode>2.5 && barkMode<3.5) relief*=.15+1.12*age;
+        #ifdef PINE_SHOOT
+          vec2 patchUV=vec2(atan(vJoin.y,vJoin.x+1.e-7)/6.2831853,vJoin.z);
+          vec2 px=dFdx(patchUV),py=dFdy(patchUV);
+          px.x-=floor(px.x+.5);py.x-=floor(py.x+.5);
+          vec4 plate=textureGrad(greyMap,patchUV,px,py);
+          vec3 root=vec3(.116,.095,.074)*exp2((plate.r-.46)*3.35);
+          root=mix(root,vec3(.092,.122,.081),plate.a*.52);
+          root=mix(root,vec3(.39,.322,.239),plate.b*.56);
+          wood=mix(wood,root,vJoin.w);
+          relief=mix(relief,(plate.g-.5)*.0021,vJoin.w);
+        #endif
         barkGloss=mix(.59,.83,silver)+.23*tissue.b+.09*tissue.a;
         if(oldCut.x>0.){
           // Dark, shrunken old centre with a raised, interrupted roll of living
@@ -267,5 +286,5 @@ export function dressBark(mat:T.MeshStandardMaterial, seed:number, radius:number
       }
     `);
   };
-  mat.customProgramCacheKey=()=>"winter-bark-study";
+  mat.customProgramCacheKey=()=>pineShoot ? "pine-shoot" : "winter-bark-study";
 }

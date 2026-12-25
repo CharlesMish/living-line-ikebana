@@ -1,3 +1,5 @@
+import { WHITE_PINE_VERSION } from "../core/japaneseWhitePine.ts";
+import { joinPineShoot } from "./pineCollar.ts";
 import { dressGreenStem, isGreenStem } from "./greenStem.ts";
 import { leafyBlade } from "./leafyBlade.ts";
 import { fernFeather } from "./fernFeather.ts";
@@ -406,6 +408,11 @@ function createWaterlineParts() {
     meniscus: surface(0xf6f2e4, 0.78),
     ripple: surface(0x1f3a3b, 0.28),
   };
+}
+
+function pineLeader(graph: PlantGraph, branch: Branch) {
+  return graph.generatorVersion === WHITE_PINE_VERSION && branch.parentId === graph.rootBranchId
+    ? graph.branches.get(graph.rootBranchId) : undefined;
 }
 
 function isBarkBranch(graph: PlantGraph, branch: Branch) {
@@ -985,7 +992,7 @@ export class ThreeStudio {
     if (bark) {
       const length = graph.specimen?.lengths[branch.id] ?? legacyLength ?? branch.activeLength;
       for (const surface of [material, doomed.material]) {
-        dressBark(surface, botanicalSeed(branch.id, graph.seed), branch.radius, length, bark, oldCut(graph, branch));
+        dressBark(surface, botanicalSeed(branch.id, graph.seed), branch.radius, length, bark, oldCut(graph, branch), !!pineLeader(graph, branch));
       }
     }
 
@@ -1422,16 +1429,21 @@ export class ThreeStudio {
       }
 
       const isCutBranch = Boolean(plan && plan.branchId === branch.id);
-      const mainSignature = `${geometrySignature}|${isCutBranch ? plan!.distance.toPrecision(12) : "full"}`;
+      const leader = pineLeader(graph, branch);
+      const parentSignature = leader ? branchGeometrySignature(leader) : "";
+      const mainSignature = `${parentSignature}|${geometrySignature}|${isCutBranch ? plan!.distance.toPrecision(12) : "full"}`;
       if (mainSignature !== branchVisual.mainSignature) {
         // Stock-coordinate skin: taper and tone never move under bend or prune.
         const shape = this.naturalSurfaces() ? (shapes ??= stemShapes(graph)).get(branch.id) : undefined;
         const updateWood = (geometry: THREE.BufferGeometry, points: typeof branch.points,
           distances: number[], cut: boolean) => {
-          const growth = isBarkBranch(graph, branch) && shape ? grownWood(graph,branch,shape,distances,cut) : undefined;
+          const growth = (leader || isBarkBranch(graph, branch)) && shape ? grownWood(graph,branch,shape,distances,cut) : undefined;
           const sides = growth ? WOOD_SIDES : isGreenStem(graph.generatorVersion) ? 14 : 10;
           const skin = growth?.skin ?? (shape && tubeSkin(shape,distances,cut?"cut":"natural"));
           updateTubeGeometry(geometry,growth?.points ?? points,branch.radius,branch.referenceNormal,sides,true,skin);
+          if (growth && leader) {
+            joinPineShoot(geometry,leader,shapes!.get(leader.id)!,branch,graph.seed,growth.skin.distances,sides);
+          }
           if (branchVisual.bark || isGreenStem(graph.generatorVersion)) barkCoords(geometry,skin?.distances ?? distances,cut || shape?.tip === "cut",sides);
         };
         if (isCutBranch) {

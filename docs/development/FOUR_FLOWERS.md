@@ -1,13 +1,13 @@
 # Four Flowers
 
-An optional Blossom spray study. Open the development server with `?flowers=1` or build the standalone.
+An optional Blossom spray and Reed study. Open the development server with `?flowers=1` or build the standalone.
 
 ```sh
 npm ci
 LIVING_LINE_PLACE=all LIVING_LINE_CRAFT=1 LIVING_LINE_GREENS=1 LIVING_LINE_FLOWERS=1 npm run verify
 ```
 
-Open `dist/Living-Line-Four-Flowers.html`. The study has its own local working bowl, Garden and telemetry. It reads no earlier saves. Existing material choices and versions remain available. A public build without the v3 reader cannot import a Garden backup containing v3 sprays. Keep a separate backup of this study.
+Open `dist/Living-Line-Four-Flowers.html`. The study has its own local working bowl, Garden and telemetry. This build reads both earlier Four Flowers working saves and retains their exact sprays. Older public builds cannot import backups with v3 sprays or tray reeds. Keep a separate backup of this study.
 
 ## Look across the bowl
 
@@ -29,9 +29,23 @@ For each vacancy, the florist considers up to 32 unseen sprays in seed order. It
 
 Existing study trays retain all three graphs and their old letters, even when two offers look very similar. Reloading an early study save derives its letters from the original sequence once. Saving stores them together with the graphs and cursor. Garden copies start a separate tray.
 
+## Reed sets
+
+Open the clay-colored **Tray** beside either Blossom spray or Reed. Switch to Reed. All nine profiles trace the actual offered points against one scale. Turn the cards together to compare depth. Close the tray to leave the source alone, or choose a profile and place it in the usual way.
+
+| Set | Left | Middle | Right |
+| --- | --- | --- | --- |
+| Mixed | Short | Middle | Tall |
+| Short | Leans left | Nearly upright | Leans right |
+| Tall | Leans left | Nearly upright | Leans right |
+
+Direction names describe the front view. The captions follow the comparison angle. A turn changes the view only. After a Mixed seat, the next card follows the familiar Short → Tall → Middle cycle. Short and Tall stay with the chosen slot. The ordinary Materials menu still lets you place a reed without comparing cards.
+
+Each slot starts at seed 90000 plus its index and advances by nine, skipping any occupied seed. The saved tray carries nine complete offers and a reed tray version. Each seated reed keeps its original length, part ID and original bend angles. A new Garden copy skips all occupied offers. The three older reed generators stay readable.
+
 ## Working rules
 
-- The opt-in working document carries three complete, unseated canonical graphs, their letters and the next unexamined stock seed. Reading, cancelling, bending, pruning or changing a view never calls a generator on an existing offer. Taking C leaves A and B where they were and supplies D on the right.
+- The opt-in working document carries three complete, unseated sprays, their letters and the next unexamined stock seed. Reading, cancelling, bending, pruning or changing a view never calls a generator on an existing offer. Taking C leaves A and B where they were and supplies D on the right.
 - A valid seat assigns a local plant ID. The working save writes the bowl and replacement together. A failed autosave keeps the new pair in memory for Retry. A failed Undo keeps the prior committed state and its checkpoint intact.
 - Undo of insertion restores the full previous tray and leaves the successful seat count advanced. Remove leaves the replacement. Undo history, the selected card and comparison angle are session controls.
 - Garden owns the kept arrangement only. A new working copy starts with fresh offers, skipping identities already present. Fresh bowls start again at A, B, C. The public catalog still supplies v2 by default.

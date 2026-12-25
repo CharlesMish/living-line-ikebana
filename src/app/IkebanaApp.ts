@@ -1,3 +1,5 @@
+import { reserveReed, takeReed } from "./reedTray.ts";
+import { TRAY_REED } from "../core/trayReed.ts";
 import { WoodStudy, woodName } from "./woodStudy.ts";
 import { BLOSSOM_V3 } from "../core/specimen.ts";
 import { FlowerSheet } from "./flowerSheet.ts";
@@ -295,7 +297,7 @@ export class IkebanaApp {
   private readonly wood?: WoodStudy;
   private readonly flowers?: FlowerSheet;
   private tray?: FlowerTray;
-  private lastFlower?: { plantId: string; before: FlowerTray };
+  private lastTrayInsertion?: { plantId: string; before: FlowerTray };
   private readonly canvas: HTMLCanvasElement;
   private studio: ThreeStudio;
   private readonly config = readExperimentConfig();
@@ -416,12 +418,12 @@ export class IkebanaApp {
       this.wood.stock.follow(initial.plants.values());
     }
     if (flowerStudy(new URL(location.href))) {
-      document.title = "Living Line · Four Flowers";
+      document.title = "Living Line · Florist’s tray";
       this.tray = (!this.config.fresh && this.initialSaved?.flowerTray) || freshFlowers();
       this.flowers = new FlowerSheet(root, this.abortController.signal, () => this.tray!, () => this.scene.botanicalTones,
-        () => this.pauseForGarden(), () => {
-          this.ui.setState({ selectedMaterialId: "blossom-spray", materialMenuOpen: false });
-          this.ui.setStatus("Drag the spray to the pins, or tap to place.");
+        () => this.pauseForGarden(), selectedMaterialId => {
+          this.ui.setState({ selectedMaterialId, materialMenuOpen: false });
+          this.ui.setStatus("Drag the cutting to the pins, or tap to place.");
         });
     }
     this.ui = createUIBindings({
@@ -674,22 +676,26 @@ export class IkebanaApp {
           if (this.workingSession) return false;
           // Only Undo of the insertion returns the uncut offer. Removing a
           // cutting deliberately leaves its replacement on the tray.
-          const prior = this.lastFlower;
+          const prior = this.lastTrayInsertion;
           const tray = event.operation === "undo" && prior && !event.document.plants.has(prior.plantId)
             ? prior.before : this.tray;
           if (!this.saveWorkingPlants(event.document.plants, event.document.successfulPlantOrdinal, "proposal", tray)) return false;
           this.tray = tray;
-          this.lastFlower = undefined;
+          this.lastTrayInsertion = undefined;
           return true;
         },
         onAutosave: (event) => {
           if (ownership === "practice" || this.workingSession || this.suppressSave) return; // Garden viewing can never write the working bowl.
           if (this.tray && event.operation === "insert" && event.plantId) {
             const plant = event.document.plants.get(event.plantId)!;
-            this.lastFlower = undefined;
-            if (plant.generatorVersion === BLOSSOM_V3) {
-              this.lastFlower = { plantId: plant.id, before: this.tray };
-              this.tray = takeFlower(this.tray, plant, event.document.plants.values());
+            this.lastTrayInsertion = undefined;
+            if (plant.generatorVersion === BLOSSOM_V3 || plant.generatorVersion === TRAY_REED) {
+              this.lastTrayInsertion = { plantId: plant.id, before: this.tray };
+              const bowl = event.document.plants.values();
+              if (plant.generatorVersion === TRAY_REED) {
+                this.tray = { ...this.tray, reeds: takeReed(this.tray.reeds, plant, bowl) };
+                this.flowers?.afterReed();
+              } else this.tray = takeFlower(this.tray, plant, bowl);
             }
           }
           const canonicalHash = this.hashDocument(event.document.plants, event.document.successfulPlantOrdinal);
@@ -1046,7 +1052,7 @@ export class IkebanaApp {
     const nextTray = this.tray && freshFlowers(snapshot.plants);
     if (!this.store.save(snapshot.successfulPlantOrdinal + 1, snapshot.plants, { scene: snapshot.scene ?? (value ? DEFAULT_SCENE : this.scene), camera: snapshot.camera }, nextTray)) throw new Error("The new bowl could not be saved. Your current bowl is unchanged.");
     this.tray = nextTray;
-    this.lastFlower = undefined;
+    this.lastTrayInsertion = undefined;
     this.markWorkingSaved();
     this.photoDraftContext++;
     this.applyScene(snapshot.scene ?? (value ? DEFAULT_SCENE : this.scene));
@@ -2440,6 +2446,8 @@ export class IkebanaApp {
     if (this.wood && form) {
       return this.wood.stock.reserve(form, this.coordinator.getDebugState().successfulPlantOrdinal + 1);
     }
+    if (materialId === "reed" && this.tray && this.flowers)
+      return reserveReed(this.tray.reeds, this.flowers.reedSlot, this.coordinator.getDebugState().successfulPlantOrdinal + 1);
     const stock = this.ui?.state?.reedStock;
     if (materialId === "reed" && stock) {
       const specimen = stock === "mixed" ? nextMixedReed(this.coordinator.getPresentationState().document.plants.values()) : stock;
@@ -2773,7 +2781,7 @@ export class IkebanaApp {
         this.interruptActive("system-interruption", false);
         this.pendingAcquisitionRecord = null;
         if (this.tray) this.tray = freshFlowers();
-        this.lastFlower = undefined;
+        this.lastTrayInsertion = undefined;
         if (options.clearAutosave) this.store.clear(this.tray);
         if (options.clearTelemetry) this.telemetryStore.clear();
         this.autosaveWrites.length = 0;

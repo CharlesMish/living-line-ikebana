@@ -138,7 +138,7 @@ test("early study trays keep their existing offers and labels, including lookali
     nextSeed: 30002,
   };
   const tray = readFlowers(json(old), []);
-  assert.deepEqual(tray, { ...old, letters: [5, 2, 4] });
+  assert.deepEqual(tray, { ...old, letters: [5, 2, 4], reedTrayVersion: 1, reeds: freshFlowers().reeds });
   const b = reserveFlower(tray, 1, 7).graph;
   const after = takeFlower(tray, b, [b]);
   assert.deepEqual(after.letters, [5, 6, 4]);

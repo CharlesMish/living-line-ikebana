@@ -498,10 +498,10 @@ export function createUIBindings(options: CreateUIBindingsOptions = {}): UIBindi
     } else if (sourceCard.dataset.materialId !== currentState.selectedMaterialId && !currentState.trayDragging) {
       sourceCard.dataset.materialId = currentState.selectedMaterialId;
     }
-    syncReedStock(currentState.selectedMaterialId === "reed", currentState.reedStock, currentState.nextMixedReed, currentState.nextStockOrdinal,
+    syncReedStock(!options.flowers && currentState.selectedMaterialId === "reed", currentState.reedStock, currentState.nextMixedReed, currentState.nextStockOrdinal,
       currentState.trayEnabled, currentState.trayDragging);
     options.wood?.sync(currentState.selectedMaterialId, currentState.trayEnabled, currentState.trayDragging);
-    options.flowers?.sync(currentState.selectedMaterialId, currentState.trayEnabled, currentState.trayDragging);
+    options.flowers?.sync(currentState.selectedMaterialId, currentState.trayEnabled, currentState.trayDragging, currentState.nextMixedReed);
     if (placeTap) {
       const ready = currentState.placeReady;
       const label = sourceCard.querySelector(".material-name")?.textContent?.trim() || "cutting";

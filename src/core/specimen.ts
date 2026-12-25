@@ -1,3 +1,4 @@
+import { TRAY_REED, reedIdentity, reedSize } from "./trayReed.ts";
 import type { PlantGraph } from "./types.ts";
 
 export const BLOSSOM_V3 = "blossom-spray-v3";
@@ -31,7 +32,8 @@ export type Habit = typeof HABITS[number];
  * to recover taper arbitrarily far back from an old cut. */
 export interface Specimen {
   readonly key: string;
-  readonly habit: GrowthHabit | "four-flowers";
+  readonly habit: GrowthHabit | "four-flowers" | "reed";
+  readonly jointAngles?: readonly number[];
   readonly lengths: Readonly<Record<string, number>>;
 }
 
@@ -111,23 +113,34 @@ function checkSpray(graph: PlantGraph, key: string, lengths: Readonly<Record<str
 }
 
 export function readSpecimen(graph: PlantGraph, value: unknown): Specimen | undefined {
+  const reed = graph.generatorVersion === TRAY_REED ? reedIdentity(graph.seed) : undefined;
   const spray = graph.generatorVersion === BLOSSOM_V3 ? blossomIdentity(graph.seed) : undefined;
   const fruiting = graph.generatorVersion === BERRY_V2;
   const green = graph.generatorVersion === LEAFY_V2 ? leafyIdentity(graph.seed)
     : graph.generatorVersion === FERN_V3 ? fernIdentity(graph.seed)
     : graph.generatorVersion === SILVER_V2 ? silverIdentity(graph.seed) : undefined;
-  if (!spray && !green && !fruiting && graph.generatorVersion !== BARE_V2) {
+  if (!reed && !spray && !green && !fruiting && graph.generatorVersion !== BARE_V2) {
     if (graph.schemaVersion !== 1 || value !== undefined) throw new Error("Unexpected specimen data");
     return;
   }
-  const { key, habit } = spray ?? green ?? (fruiting ? berryIdentity(graph.seed) : woodIdentity(graph.seed));
+  const { key, habit } = reed ?? spray ?? green ?? (fruiting ? berryIdentity(graph.seed) : woodIdentity(graph.seed));
   const source = value as Partial<Specimen> | null;
   if (graph.schemaVersion !== 2 || source?.key !== key || source.habit !== habit
     || !source.lengths || typeof source.lengths !== "object" || Array.isArray(source.lengths)
-    || Object.keys(source.lengths).length !== graph.branches.size || graph.rootBranchId !== key + (spray ? ":stem" : ":leader")) {
+    || Object.keys(source.lengths).length !== graph.branches.size || graph.rootBranchId !== key + (reed ? ":culm" : spray ? ":stem" : ":leader")) {
     throw new Error("Invalid cutting specimen");
   }
-  if (spray) checkSpray(graph, key, source.lengths);
+  if (reed) {
+    const culm = graph.branches.get(graph.rootBranchId);
+    const length = source.lengths[graph.rootBranchId];
+    const size = reedSize(graph.seed);
+    const [min, max] = size === "short" ? [2.2, 3.1] : size === "tall" ? [5.25, 6.25] : [3.35, 5.25];
+    if (graph.branches.size !== 1 || graph.organs.size || culm?.kind !== "trunk" || culm.parentId !== null
+      || culm.restLengths.length > 16 || length < min || length > max
+      || !Array.isArray(source.jointAngles) || source.jointAngles.length !== 16 || source.jointAngles[0] !== 0
+      || source.jointAngles.some(a => !Number.isFinite(a) || a < 0 || a > .2))
+      throw new Error("Invalid reed specimen");
+  } else if (spray) checkSpray(graph, key, source.lengths);
   else if (green) checkGreenStock(graph, green.habit, source.lengths);
   else if (fruiting) {
     const count = graph.organs.size;
@@ -154,5 +167,6 @@ export function readSpecimen(graph: PlantGraph, value: unknown): Specimen | unde
       || length + 1e-8 < b.activeLength) throw new Error("Invalid specimen stock length");
     lengths[b.id] = length;
   }
-  return Object.freeze({ key, habit, lengths: Object.freeze(lengths) });
+  return Object.freeze({ key, habit, lengths: Object.freeze(lengths),
+    ...(reed ? { jointAngles: Object.freeze([...source.jointAngles!]) } : {}) });
 }

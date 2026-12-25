@@ -1,3 +1,4 @@
+import { createTrayReed, TRAY_REED } from "./trayReed.ts";
 import { createLeafyShootV2 } from "./leafyShootV2.ts";
 import { createFernFrondV3 } from "./fernFrondV3.ts";
 import { createSilverSeedV2 } from "./silverSeedV2.ts";
@@ -179,6 +180,7 @@ const generatorRegistry: readonly GeneratorDefinition[] = Object.freeze([
   bareBranchV1,
   singleFlowerV1,
   reedV1, shortReed.generator, tallReed.generator,
+  Object.freeze({ generatorVersion: TRAY_REED, generate: createTrayReed }),
   flowerVolumeV1,
   archingTrailerV1,
   foliageFanV1,

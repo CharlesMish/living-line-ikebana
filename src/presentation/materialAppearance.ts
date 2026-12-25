@@ -265,6 +265,7 @@ const appearances: Readonly<Record<string, MaterialAppearance>> = Object.freeze(
   "bare-branch-v2": bare,
   "single-flower-v1": singleFlower,
   "reed-v1": reed,
+  "reed-tray-v2": reed,
   "reed-short-v1": reed,
   "reed-tall-v1": reed,
   "broad-blade-v1": Object.freeze({ ...leafy,

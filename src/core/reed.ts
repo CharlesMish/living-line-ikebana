@@ -1,3 +1,4 @@
+import { TRAY_REED, reedSize } from "./trayReed.ts";
 import { addBranch, makeChain } from "./generatorSupport.ts";
 import { vec3, type Vec3 } from "./math.ts";
 import { REED_RESPONSE } from "./materialResponse.ts";
@@ -14,10 +15,14 @@ export type ReedSpecimen = "short" | "tall" | "original";
 /** The open bowl is the entire bundle state: an empty bowl starts with Short,
  * then Tall, then the original seed-variable culm. Explicit lengths count too.
  * Other cuttings, previews and failed placements cannot deal the next reed. */
-export function nextMixedReed(plants: Iterable<Pick<PlantGraph, "generatorVersion">>): ReedSpecimen {
+export function nextMixedReed(plants: Iterable<Pick<PlantGraph, "generatorVersion"> & { seed?: number }>): ReedSpecimen {
   let next: ReedSpecimen = "short";
   for (const plant of plants) {
-    if (plant.generatorVersion === SHORT_REED_VERSION) next = "tall";
+    if (plant.generatorVersion === TRAY_REED && plant.seed !== undefined) {
+      const size = reedSize(plant.seed);
+      next = size === "short" ? "tall" : size === "tall" ? "original" : "short";
+    }
+    else if (plant.generatorVersion === SHORT_REED_VERSION) next = "tall";
     else if (plant.generatorVersion === TALL_REED_VERSION) next = "original";
     else if (plant.generatorVersion === REED_VERSION) next = "short";
   }

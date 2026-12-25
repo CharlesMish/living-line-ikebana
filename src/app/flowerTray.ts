@@ -1,3 +1,5 @@
+import { TRAY_REED } from "../core/trayReed.ts";
+import { freshReeds, readReeds, type ReedTray } from "./reedTray.ts";
 import { createBlossomSprayV3 } from "../core/blossomSprayV3.ts";
 import { translatePendingGraph } from "../core/edit.ts";
 import { successfulSeatIdentity } from "../core/generator.ts";
@@ -7,8 +9,10 @@ import type { CanonicalPlantGraph, PlantGraph } from "../core/types.ts";
 import { assertValidPlantGraph } from "../core/validation.ts";
 import { KENZAN_BASE } from "./materialInsertion.ts";
 
-/** Part of a working document only. None of the three offers has a bowl ID. */
+/** Part of a working document only. None of the offers has a bowl ID. */
 export interface FlowerTray {
+  readonly reedTrayVersion: 1;
+  readonly reeds: ReedTray;
   readonly slots: readonly CanonicalPlantGraph[];
   /** Local letter numbers, independent of how many candidates were considered. */
   readonly letters: readonly number[];
@@ -84,7 +88,7 @@ function chooseOffer(draw: () => CanonicalPlantGraph, neighbours: Profile[], out
 }
 
 function refill(slots: (CanonicalPlantGraph | undefined)[], nextSeed: number,
-  occupied: Set<number>, previous?: FlowerTray): FlowerTray {
+  occupied: Set<number>, reeds: ReedTray, previous?: FlowerTray): FlowerTray {
   const letters = previous ? [...previous.letters] : [1, 2, 3];
   const neighbours: Profile[] = [];
   for (const slot of slots) if (slot) {
@@ -112,14 +116,14 @@ function refill(slots: (CanonicalPlantGraph | undefined)[], nextSeed: number,
     return offer;
   });
   while (occupied.has(nextSeed)) advance();
-  return { slots: filled, letters, nextSeed };
+  return { slots: filled, letters, nextSeed, reedTrayVersion: 1, reeds };
 }
 
 /** A fresh bowl or a Garden copy has its own tray. Imported flowers may
  * already occupy any of the reference seeds or upcoming stock. */
 export function freshFlowers(plants: readonly CanonicalPlantGraph[] = []): FlowerTray {
   const used = usedSeeds(plants);
-  return refill(SPRAY_REFERENCES.map(s => used.has(s) ? undefined : unseated(s)), start, used);
+  return refill(SPRAY_REFERENCES.map(s => used.has(s) ? undefined : unseated(s)), start, used, freshReeds(plants));
 }
 
 /** Called only for a successful new insertion. No preview, Undo, edit or
@@ -127,7 +131,7 @@ export function freshFlowers(plants: readonly CanonicalPlantGraph[] = []): Flowe
 export function takeFlower(tray: FlowerTray, plant: PlantGraph, bowl: Iterable<PlantGraph>): FlowerTray {
   const used = new Set<number>();
   for (const g of bowl) if (g.generatorVersion === BLOSSOM_V3) used.add(g.seed);
-  return refill(tray.slots.map(s => s.seed === plant.seed ? undefined : s), tray.nextSeed, used, tray);
+  return refill(tray.slots.map(s => s.seed === plant.seed ? undefined : s), tray.nextSeed, used, tray.reeds, tray);
 }
 
 export function reserveFlower(tray: FlowerTray, slot: number, ordinal: number) {
@@ -164,5 +168,11 @@ export function readFlowers(value: unknown, plants: readonly CanonicalPlantGraph
   if (!Array.isArray(letters) || letters.length !== 3 || new Set(letters).size !== 3
     || letters.some((n, i) => !Number.isSafeInteger(n) || n > 0xffffffff
       || (slots[i].seed < start ? n !== i + 1 : n < 4))) throw new Error("Invalid flower labels");
-  return { slots, letters: [...letters], nextSeed: next };
+  // The first two Four Flowers builds predate reed offers. Upgrade only
+  // those bowls. A broken set in a newer document must block the write.
+  const legacy = tray.reedTrayVersion === undefined && tray.reeds === undefined;
+  if (!legacy && tray.reedTrayVersion !== 1) throw new Error("Unknown reed tray version");
+  const reeds = legacy && !plants.some(p => p.generatorVersion === TRAY_REED)
+    ? freshReeds(plants) : readReeds(tray.reeds, plants);
+  return { slots, letters: [...letters], nextSeed: next, reedTrayVersion: 1, reeds };
 }

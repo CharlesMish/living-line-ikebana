@@ -53,6 +53,7 @@ const CHARACTERS: Readonly<Record<string, StemCharacter>> = Object.freeze({
   "berry-twig-v2": WOODY,
   "lobed-leaf-v1": Object.freeze({ ...WOODY, tipRatio: 0.42, collar: 0.16 }),
   "reed-v1": GRASS,
+  "reed-tray-v2": GRASS,
   "reed-short-v1": GRASS,
   "reed-tall-v1": GRASS,
   "broad-blade-v1": GRASS,

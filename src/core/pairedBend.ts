@@ -1,3 +1,4 @@
+import { TRAY_REED } from "./trayReed.ts";
 import { bendStationAtFraction, sampleBranch } from "./arcLength.ts";
 import { ARCHING_TRAILER_VERSION, createArchingTrailer } from "./archingTrailer.ts";
 import { createReed, createShortReed, createTallReed, REED_VERSION, SHORT_REED_VERSION, TALL_REED_VERSION } from "./reed.ts";
@@ -10,7 +11,7 @@ const trailer = [{ lo: .08, hi: .36, grip: .43, limit: .67 }, { lo: .54, hi: .82
 
 export function pairedRings(graph: PlantGraph, branch: Branch) {
   if (!branch.active || graph.rootBranchId !== branch.id || branch.restLengths.length < 8) return [];
-  const bands = [REED_VERSION, SHORT_REED_VERSION, TALL_REED_VERSION].some(id => id === graph.generatorVersion) ? reed : graph.generatorVersion === ARCHING_TRAILER_VERSION ? trailer : [];
+  const bands = [REED_VERSION, SHORT_REED_VERSION, TALL_REED_VERSION, TRAY_REED].some(id => id === graph.generatorVersion) ? reed : graph.generatorVersion === ARCHING_TRAILER_VERSION ? trailer : [];
   return bands.flatMap(band => {
     const distance = bendStationAtFraction(branch, band.grip);
     return distance === null ? [] : [{ band, distance }];
@@ -43,12 +44,15 @@ export function acquireRing(graph: PlantGraph, branch: Branch, distance: number,
   // Only read the stock: the player's graph is always the source of the edit.
   const floor = graph.generatorVersion === ARCHING_TRAILER_VERSION;
   const generate = floor ? createArchingTrailer : graph.generatorVersion === SHORT_REED_VERSION ? createShortReed : graph.generatorVersion === TALL_REED_VERSION ? createTallReed : createReed;
-  const stock = generate(graph.id, graph.seed, branch.points[0]);
-  const rest = edges(stock.branches.get(stock.rootBranchId)!);
+  const originalAngles = graph.specimen?.jointAngles ?? (() => {
+    const stock = generate(graph.id, graph.seed, branch.points[0]);
+    const rest = edges(stock.branches.get(stock.rootBranchId)!);
+    return rest.map((edge, i) => i ? angleBetween(rest[i - 1], edge) : 0);
+  })();
   const current = edges(branch);
   const jointLimits = current.map((edge, i) => i === 0 ? 0 : Math.max(
     angleBetween(current[i - 1], edge),
-    (rest[i] ? angleBetween(rest[i - 1], rest[i]) : 0) + band.limit * (weights[i] - weights[i - 1]),
+    (originalAngles[i] ?? 0) + band.limit * (weights[i] - weights[i - 1]),
   ));
   return { axis: normalize(axis), weights, jointLimits, limit: band.limit, floor };
 }

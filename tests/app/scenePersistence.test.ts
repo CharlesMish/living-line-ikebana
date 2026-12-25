@@ -222,3 +222,70 @@ test("a newer unreadable Pages bowl blocks fallback and concurrent upgrades fail
   assert.equal(studio.save(2,plants),false);
   assert.deepEqual(storage.writes,[]);
 });
+
+test("Pages drag-only edits stop affecting a Quiet Greens bowl after its first save", () => {
+  const keys = sceneStorageKeys(new URL("https://charlesmish.github.io/living-line-ikebana/?greens=1"), false);
+  const drag = sceneStorageKeys(new URL("https://charlesmish.github.io/living-line-ikebana/drag.html"), false);
+  const storage = memory();
+  const studio = new SceneCommittedStore(keys.studio, keys.legacyStudio, () => ({ scene, camera }), storage);
+  const earlier = new SceneCommittedStore(drag.studio, drag.legacyStudio, () => ({ scene, camera }), storage);
+  assert.equal(studio.load(), null);
+  assert.equal(earlier.load(), null);
+  assert.equal(studio.save(2, plants), true);
+  assert.equal(earlier.save(2, plants), true);
+  const oldBytes = storage.getItem(drag.studio);
+  assert.equal(studio.save(2, []), true);
+  assert.equal(storage.getItem(drag.studio), oldBytes);
+  assert.deepEqual(studio.load()?.plants, []);
+  earlier.clear();
+  assert.equal(studio.save(2, plants), true);
+  assert.deepEqual(studio.load()?.plants, plants);
+});
+
+test("before first save, a newly created predecessor or primary blocks a stale tab", () => {
+  for (const changed of ["old-studio", "new-studio"]) {
+    const storage = memory();
+    storage.items.delete("old-studio");
+    const studio = new SceneCommittedStore("new-studio", "old-studio", () => ({ scene, camera }), storage);
+    assert.equal(studio.load(), null);
+    storage.items.set(changed, legacyStudio);
+    assert.equal(studio.save(1, []), false);
+    assert.deepEqual(storage.writes, []);
+    assert.equal(storage.getItem(changed), legacyStudio);
+  }
+});
+
+test("current bowl replacement or deletion still blocks a stale write", () => {
+  for (const change of ["replace", "delete"]) {
+    const storage = memory();
+    const studio = new SceneCommittedStore("new-studio", "old-studio", () => ({ scene, camera }), storage);
+    studio.load();
+    assert.equal(studio.save(2, plants), true);
+    if (change === "replace") storage.items.set("new-studio", legacyStudio);
+    else storage.items.delete("new-studio");
+    assert.equal(studio.save(2, []), false);
+    assert.equal(storage.getItem("new-studio"), change === "replace" ? legacyStudio : null);
+    assert.deepEqual(storage.writes, ["new-studio"]);
+  }
+});
+
+test("Garden switches independently, even when emptied, and protects newer Garden edits", () => {
+  const storage = memory();
+  const garden = new SceneGardenStore("new-garden", "old-garden", storage);
+  const studio = new SceneCommittedStore("new-studio", "old-studio", () => ({ scene, camera }), storage);
+  studio.load();
+  garden.load();
+  garden.remove(entry.id);
+  const empty = garden.exportRaw();
+  const other = new SceneGardenStore("new-garden", "old-garden", storage);
+  assert.deepEqual(other.load().entries, []);
+  storage.items.set("old-garden", JSON.stringify({ gardenVersion: 1, entries: [] }));
+  storage.items.delete("old-studio");
+  assert.equal(studio.save(1, []), false);
+  other.keep({ ...entry, id: "kept-after-clear" });
+  const saved = other.exportRaw();
+  assert.notEqual(saved, empty);
+  assert.throws(() => garden.keep(entry), /another tab/);
+  assert.equal(garden.exportRaw(), saved);
+  assert.deepEqual(garden.load().entries.map(e => e.id), ["kept-after-clear"]);
+});

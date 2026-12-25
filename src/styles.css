@@ -247,6 +247,13 @@ button:focus-visible {
   transition: transform 160ms ease;
 }
 .view-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+/* Mark the open menu itself in moss: on phones the chevrons are hidden, so the rotated chevron was the only cue. */
+.view-toggle[aria-expanded="true"],
+.materials-toggle[aria-expanded="true"] {
+  border-color: rgba(83, 99, 76, 0.55);
+  background: #e8ede0;
+  color: var(--moss-dark);
+}
 .view-switcher {
   position: absolute;
   z-index: 20;

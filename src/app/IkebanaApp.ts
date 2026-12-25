@@ -296,6 +296,7 @@ export class IkebanaApp {
   private readonly ui: UIBindings;
   private readonly wood?: WoodStudy;
   private readonly flowers?: FlowerSheet;
+  private readonly openingGuest = (globalThis as { __LL_OPEN_GUEST__?: string }).__LL_OPEN_GUEST__;
   private tray?: FlowerTray;
   private lastTrayInsertion?: { plantId: string; before: FlowerTray };
   private readonly canvas: HTMLCanvasElement;
@@ -375,6 +376,7 @@ export class IkebanaApp {
 
   constructor(root: HTMLElement, guestArrangements: readonly GuestArrangement[] = []) {
     this.root = root;
+    if (this.openingGuest) root.dataset.guestEdition = "true";
     if (!this.config.fresh && this.initialSaved) this.scene = this.initialSaved.scene;
     else if (woodStudy(new URL(location.href))) this.scene = withBotanicalTones(this.scene, { "bare-branch": "wild-cherry" });
     this.config.vesselProfile = sceneProfile(this.scene);
@@ -488,7 +490,7 @@ export class IkebanaApp {
   private createStudio() {
     const studio = new ThreeStudio(this.canvas, {
       debugHitTargets: this.config.debug, pinnateDraw: this.config.pinnateDraw, fanLeafDraw: this.config.fanLeafDraw, surfaceDraw: this.config.surfaceDraw,
-      vesselProfile: sceneProfile(this.scene), vesselAppearance: this.scene, botanicalTones: this.scene.botanicalTones, photoAdjustments: this.scene.photoAdjustments, photoLighting: this.scene.photoLighting, photoLightDirection: this.scene.photoLightDirection, stageLens: true,
+      vesselProfile: sceneProfile(this.scene), vesselAppearance: this.scene, botanicalTones: this.scene.botanicalTones, photoAdjustments: this.scene.photoAdjustments, photoLighting: this.scene.photoLighting, photoLightDirection: this.scene.photoLightDirection, stageLens: this.openingGuest ? "square" : true,
       placeCue: this.config.placeCue,
       onCanvasResize: () => this.onViewportChanged(),
     });
@@ -596,7 +598,9 @@ export class IkebanaApp {
       this.setReedPrompt("bend");
     }
     if (this.wood && !this.config.workbench && !this.restored && !this.loadWarning && !this.reedPractice && !document.querySelector("dialog[open]")) {
-      if (this.flowers) this.flowers.open();
+      if (this.flowers && this.openingGuest && !this.initialSaved && this.gardenUI.openGuest(this.openingGuest)) {
+        document.title = "Living Line · " + this.root.querySelector("#kept-title")!.textContent;
+      } else if (this.flowers) this.flowers.open();
       else this.wood.open();
     }
     if (new URL(location.href).searchParams.get("test") === "1") this.installTestBridge();
@@ -970,6 +974,7 @@ export class IkebanaApp {
     this.assignSelectedBranch(null);
     this.replaceCoordinator(new Map(snapshot.plants.map((plant) => [plant.id, fromCanonicalPlantGraph(plant)])), snapshot.successfulPlantOrdinal);
     this.coordinator.commandPosture("step-back");
+    if (this.openingGuest) this.scheduleStageMeasure();
     this.cameraIsFree = true;
     this.restoreCamera(snapshot.camera);
     this.ui.setState({ posture: "step-back", tool: "shape", trayEnabled: false, materialMenuOpen: false });
@@ -983,6 +988,7 @@ export class IkebanaApp {
     this.interruptActive("system-interruption", false);
     const saved = this.workingSession;
     this.workingSession = null;
+    if (this.openingGuest) this.scheduleStageMeasure();
     this.applyScene(saved.scene);
     this.coordinator = saved.coordinator;
     this.assignSelectedBranch(saved.selectedBranchId);
@@ -2162,7 +2168,19 @@ export class IkebanaApp {
     // The open tray repositions the canvas visually. Measure its fixed host
     // so even a rotation or a late font load keeps the same studio lens.
     const canvas = (this.flowers ? this.ui.studio : this.canvas).getBoundingClientRect();
-    const inset = Math.max(0, chrome ? chrome.getBoundingClientRect().bottom - canvas.top : 0);
+    let inset = Math.max(0, chrome ? chrome.getBoundingClientRect().bottom - canvas.top : 0);
+    if (this.openingGuest && this.workingSession) {
+      // Landscape uses a small side panel, while the header in portrait
+      // spans both the title and the working-copy controls.
+      const banner = this.root.querySelector<HTMLElement>(".garden-viewer:not([hidden])");
+      if (banner) {
+        banner.style.setProperty("--guest-top", inset + "px");
+        if (getComputedStyle(banner).flexDirection !== "column")
+          inset = Math.max(inset, banner.getBoundingClientRect().bottom - canvas.top);
+        // Keep a little air between the top of the print and the controls.
+        inset += 18;
+      }
+    }
     if (this.studio.stageTopInsetChangesProjection(inset)
       && (this.placeArm || this.gesture || this.coordinator.getDebugState().active)) {
       this.interruptActive("system-interruption", false);

@@ -1488,3 +1488,26 @@ noscript {
   #flower-sheet { width: 46vw; left: max(.5rem, var(--safe-left)); }
   .app-shell:has(#flower-sheet[open]) .studio > canvas { transform: translateX(24vw); }
 }
+
+/* The guest edition starts with a finished arrangement. Keep the controls
+   clear of the square frame, including on a short landscape screen. */
+[data-guest-edition] .garden-viewer {
+  top: calc(var(--guest-top, 7.8rem) + .5rem);
+  padding: .5rem .65rem;
+  gap: .4rem;
+}
+[data-guest-edition][data-garden-viewing] .status-pill:not([data-tone="warning"]) { visibility: hidden; }
+[data-guest-edition] .garden-viewer button { min-height: 44px; }
+@media (max-width: 520px) {
+  [data-guest-edition] .garden-viewer { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  [data-guest-edition] .garden-viewer p { grid-column: 1/-1; }
+  [data-guest-edition] .garden-viewer button { padding: .25rem; }
+}
+@media (min-aspect-ratio: 3/2) and (max-height: 600px) {
+  [data-guest-edition] .garden-viewer {
+    display: flex; flex-flow: column nowrap; align-items: stretch;
+    width: min(27vw, 15rem); max-height: calc(100dvh - var(--guest-top, 7.8rem) - 1rem - var(--safe-bottom));
+    overflow: auto;
+  }
+  [data-guest-edition] .garden-viewer button { font-size: .85rem; padding: .25rem; }
+}

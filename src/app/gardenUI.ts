@@ -208,6 +208,14 @@ export class GardenUI {
   private find<T extends HTMLElement = HTMLElement>(selector: string): T { return this.root.querySelector<T>(selector)!; }
   private message(value: unknown) { this.error.textContent = value instanceof Error ? value.message : String(value); }
   private run(action: () => void) { try { action(); } catch (error) { this.message(error); } }
+  /** Start in the same read-only viewer as a guest card. A bundled bowl
+   * is never imported or written to the working store by opening it. */
+  openGuest(id: string) {
+    const guest = this.guestArrangements.find(item => item.backup.entries[0].id === id);
+    if (!guest) return false;
+    this.view(parseSceneGarden(JSON.stringify(guest.backup)).entries[0], guest.artist);
+    return true;
+  }
   openGuests() {
     this.find<HTMLDetailsElement>("#guest-collection").open = true;
     this.open();
@@ -328,7 +336,7 @@ export class GardenUI {
       card.className = "garden-card";
       const view = this.coverButton({ title, thumbnail }, `View ${title} by ${artist} in 3D`, artist);
       view.addEventListener("click", () => this.run(() => {
-        this.view(parseSceneGarden(JSON.stringify(backup)).entries[0], artist);
+        this.openGuest(id);
       }));
       const actions = document.createElement("div");
       actions.className = "garden-card-actions";

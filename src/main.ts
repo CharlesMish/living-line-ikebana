@@ -1,5 +1,6 @@
 import "./styles.css";
-import { guestArrangements } from "./app/guestArrangements";
+import { flowerStudy } from "./app/whitePineStudy";
+import { flowerGuests, guestArrangements } from "./app/guestArrangements";
 import { IkebanaApp } from "./app/IkebanaApp";
 import { installStudioMenus } from "./app/studioMenus";
 
@@ -8,7 +9,7 @@ if (!mount) throw new Error("Missing #app mount");
 
 let app: IkebanaApp | undefined;
 try {
-  app = new IkebanaApp(mount, guestArrangements);
+  app = new IkebanaApp(mount, flowerStudy(new URL(location.href)) ? flowerGuests : guestArrangements);
   app.start();
   installStudioMenus(mount);
 } catch (error) {

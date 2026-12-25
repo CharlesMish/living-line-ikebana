@@ -208,7 +208,7 @@ export interface ThreeStudioOptions {
    * inset supplied by setStageTopInset. Comparison panes leave this off so
    * both keep exactly the shared field of view and scale.
    */
-  stageLens?: boolean;
+  stageLens?: boolean | "square";
   /**
    * Called when the canvas CSS size actually changes after construction. The
    * app treats it like a viewport change (cancel, then remeasure), so a
@@ -1682,7 +1682,7 @@ export class ThreeStudio {
     if (Math.abs(inset - this.stageTopInset) < 0.5) return false;
     const { width, height } = this.canvasCssSize();
     const next = computeStageLens({
-      width, height, topInset: inset,
+      width, height, topInset: inset, squareFrame: this.options.stageLens === "square",
       baseVerticalFov: this.baseVerticalFov, baseMaxRadius: CAMERA_RADIUS_MAX,
     });
     const current = this.lens;
@@ -1706,7 +1706,7 @@ export class ThreeStudio {
   getStageLens() {
     const size = this.canvasCssSize();
     return {
-      enabled: this.options.stageLens === true,
+      enabled: Boolean(this.options.stageLens),
       topInset: this.stageTopInset,
       canvas: size,
       ...(this.lens ?? {
@@ -1739,7 +1739,7 @@ export class ThreeStudio {
       return;
     }
     const lens = computeStageLens({
-      width, height, topInset: this.stageTopInset,
+      width, height, topInset: this.stageTopInset, squareFrame: this.options.stageLens === "square",
       baseVerticalFov: this.baseVerticalFov, baseMaxRadius: CAMERA_RADIUS_MAX,
     });
     this.lens = lens;

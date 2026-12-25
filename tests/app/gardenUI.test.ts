@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { SceneGardenStore, parseSceneGarden } from "../../src/app/scenePersistence.ts";
-import { guestArrangements } from "../../src/app/guestArrangements.ts";
+import { guestArrangements, flowerGuests } from "../../src/app/guestArrangements.ts";
 import { GardenUI } from "../../src/app/gardenUI.ts";
 import { GardenStore, type ArrangementSnapshot, type GardenEntry } from "../../src/app/garden.ts";
 import { createWorkbenchFixture } from "../../src/app/workbench.ts";
@@ -93,7 +93,7 @@ const kept = (id: string, title: string): GardenEntry => ({
   arrangement: createWorkbenchFixture("mixed", 8278, 2),
 });
 
-function setup(entries: GardenEntry[] = [kept("a", "First"), kept("b", "Second")], version2 = false) {
+function setup(entries: GardenEntry[] = [kept("a", "First"), kept("b", "Second")], version2 = false, guests = guestArrangements) {
   const document = new Document(), root = document.createElement("main");
   for (const id of ["garden-open", "more-toggle"]) { const button = document.createElement("button"); button.id = id; root.append(button); }
   const originals = new Map(["document", "window", "ResizeObserver", "requestAnimationFrame"].map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
@@ -116,7 +116,7 @@ function setup(entries: GardenEntry[] = [kept("a", "First"), kept("b", "Second")
     replace(snapshot) { replacements.push(snapshot); working = snapshot ? structuredClone(snapshot) : { ...working, plants: [] }; },
     beginComparison() { throw new Error("This test does not render comparison canvases."); },
     syncComparison: (session) => session, endComparison() {},
-  }, false, undefined, guestArrangements);
+  }, false, undefined, guests);
   const find = (selector: string) => { const element = root.querySelector(selector); assert.ok(element, `Missing ${selector}`); return element; };
   return {
     ui, root, document, find, store, replacements, views,
@@ -327,5 +327,23 @@ test("a conflicting guest identity preserves the player’s original and reports
     assert.match(h.find("#garden-error").textContent, /identity differs/);
     assert.equal(h.store.exportRaw(), before);
     assert.equal(h.writes, 0);
+  } finally { h.close(); }
+});
+
+test("A Little Wind opens as an editable guest original without writing to Garden", () => {
+  const h = setup([], true, flowerGuests);
+  try {
+    const [entry] = parseSceneGarden(JSON.stringify(flowerGuests[0].backup)).entries;
+    assert.equal(h.ui.openGuest("missing"), false);
+    assert.equal(h.ui.openGuest("astra-a-little-wind-01"), true);
+    assert.deepEqual(h.views,[entry.id]);
+    assert.equal(h.find("#kept-title").textContent,"A Little Wind");
+    assert.equal(h.writes,0);
+    assert.deepEqual(entry.arrangement.plants.map(p=>p.generatorVersion),
+      ["japanese-white-pine-v1","reed-tray-v2","reed-tray-v2"]);
+    h.emptyWorking();
+    click(h.find("#garden-copy"));
+    assert.deepEqual(h.replacements,[entry.arrangement]);
+    assert.equal(h.writes,0);
   } finally { h.close(); }
 });

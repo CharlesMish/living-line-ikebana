@@ -342,6 +342,22 @@ within the session and resets to Orbit on reload or test reset. Neither pan
 nor zoom edits botanical graphs, advances insertion ordinals or writes plant
 autosave. No solver, generator, fixture or persistence schema is changed.
 
+### A Little Wind guest edition
+
+The optional standalone opens the guest arrangement read-only on a first visit.
+An existing working save takes precedence, including a deliberately emptied
+bowl. The ordinary Four Flowers edition still opens the tray. Both editions
+offer the original through Garden. Only an explicit copy makes it editable.
+The guest uses the same pine and Reed versions as the tray and stores no
+unseated stock. A working copy skips the two reeds already in the arrangement.
+
+The dedicated guest standalone uses a minimum horizontal extent of 0.94 of
+the reference height to show the square composition. While viewing a guest
+it includes the title and actions in the top inset with 18 pixels of clearance.
+A landscape side panel only needs the clearance below the main rail. Entry
+and return schedule a measurement after the controls settle. Neither this
+layout nor its lens changes the saved camera or the Photograph frame.
+
 ### Narrow-stage lens (experiment)
 
 The main studio derives a projection from two numbers only: the canvas CSS size

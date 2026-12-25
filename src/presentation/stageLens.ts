@@ -26,6 +26,8 @@ export interface StageLensInput {
   height: number;
   /** CSS pixels at the top of the canvas covered by persistent controls. */
   topInset: number;
+  /** The dedicated guest preview also leaves room for a square composition. */
+  squareFrame?: boolean;
   baseVerticalFov: number;
   baseMaxRadius: number;
 }
@@ -57,7 +59,8 @@ export function computeStageLens(input: StageLensInput): StageLens {
   const widthFraction = width / height;
   // Keep the stage's vertical extent at the reference, and the horizontal
   // extent at least LENS_MIN_HORIZONTAL_FRACTION of it.
-  const zoom = Math.max(1, height / stageHeight, LENS_MIN_HORIZONTAL_FRACTION / widthFraction);
+  const minimumWidth = input.squareFrame ? .94 : LENS_MIN_HORIZONTAL_FRACTION;
+  const zoom = Math.max(1, height / stageHeight, minimumWidth / widthFraction);
   const virtualHeight = height + 2 * shift;
   const baseTan = Math.tan((input.baseVerticalFov * Math.PI) / 360);
   // Units per CSS pixel at unit depth = zoom * reference, over the virtual frame.

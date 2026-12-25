@@ -334,6 +334,9 @@ try {
     if (process.env.LIVING_LINE_FLOWERS === "1") {
       const study = options.replace("globalThis.__LL_WHITE_PINE_STUDY__=true;", "globalThis.__LL_WHITE_PINE_STUDY__=true;globalThis.__LL_FLOWERS__=true;");
       await writeFile(path.join(distributionDirectory, "Living-Line-Four-Flowers.html"), study, "utf8");
+      const wind = study.replace("globalThis.__LL_FLOWERS__=true;",
+        'globalThis.__LL_FLOWERS__=true;globalThis.__LL_OPEN_GUEST__="astra-a-little-wind-01";');
+      await writeFile(path.join(distributionDirectory, "A-Little-Wind.html"), wind, "utf8");
     }
     if (process.env.LIVING_LINE_GREENS === "1") {
       const study = options.replace("globalThis.__LL_WHITE_PINE_STUDY__=true;", "globalThis.__LL_WHITE_PINE_STUDY__=true;globalThis.__LL_GREENS__=true;");

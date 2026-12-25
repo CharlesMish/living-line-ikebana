@@ -127,3 +127,11 @@ test("the stage lens is opt-in: comparison-style studios keep the plain shared f
   assert.equal(camera.fov, STUDIO_VERTICAL_FOV);
   assert.equal(studio.getCameraRadiusLimits().max, 15.5);
 });
+
+test("the dedicated guest edition leaves space for a square photograph on a phone", () => {
+  for (const [width,height,topInset] of [[320,568,254], [390,844,248], [820,1100,200], [844,390,124]]) {
+    const lens = computeStageLens({width,height,topInset,baseVerticalFov:44,baseMaxRadius:15.5,squareFrame:true});
+    assert.ok(lens.zoom * width/height >= .94 - 1e-8);
+    assert.equal(lens.shift, lensFor(width,height,topInset).shift);
+  }
+});

@@ -9,6 +9,19 @@ LIVING_LINE_PLACE=all LIVING_LINE_CRAFT=1 LIVING_LINE_GREENS=1 LIVING_LINE_FLOWE
 
 Open `dist/Living-Line-Four-Flowers.html`. The study has its own local working bowl, Garden and telemetry. This build reads both earlier Four Flowers working saves and retains their exact sprays. Older public builds cannot import backups with v3 sprays or tray reeds. Keep a separate backup of this study.
 
+## A Little Wind
+
+The same build produces `dist/A-Little-Wind.html`. Start with the low pine,
+a tall reed from Mixed and a short reed from Short. The short tip turns back
+toward the pine and stops shy of its needles. Orbit to see the space between
+the two reed bases. Use **Make a working copy** to change the arrangement.
+The [Garden original](../../artifacts/guest-astra/astra-a-little-wind.json)
+remains available under **Studio → Garden → Guest arrangements**.
+
+The standalone uses the Four Flowers save area. An existing working document
+opens first. The square framing adjustment is confined to the guest edition,
+and Photograph uses the original composition in either build.
+
 ## Look across the bowl
 
 Try closing the tray, seating a low Japanese white pine to the left of centre and choosing Materials → Blossom spray → Tray. Turn all three sprays together. Which opening would you leave above the water? Choose a spray and use the usual placement controls. Opening the tray never moves the camera. The original spray option returns to ordinary v2 stock.

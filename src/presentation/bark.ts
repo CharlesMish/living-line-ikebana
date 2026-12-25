@@ -1,12 +1,23 @@
 import * as T from "three";
 import { Mulberry32 } from "../core/prng.ts";
 import type { OldCut } from "./woodGrowth.ts";
-import type { PlantGraph } from "../core/types.ts";
+import type { Branch, PlantGraph } from "../core/types.ts";
 import type { BotanicalTones } from "./botanicalTones.ts";
+
+const timber = new Set(["japanese-white-pine-v1", "one-branch-v1", "lobed-leaf-v1", "berry-twig-v1"]);
+
+// Surface treatment only. These cuttings keep their original silhouettes,
+// branch geometry and picking meshes. Petioles and fruit stems stay smooth.
+export function isTimber(graph: PlantGraph, branch: Branch) {
+  return timber.has(graph.generatorVersion) &&
+    (branch.kind === "trunk" || branch.kind === "lateral" || branch.kind === "twig");
+}
 
 // Never share mutable scene state between Studio, Garden or Photograph.
 export function barkMode(graph: PlantGraph, tones?: BotanicalTones) {
   if (graph.generatorVersion === "berry-twig-v2") return 2;
+  if (graph.generatorVersion === "japanese-white-pine-v1") return 3;
+  if (timber.has(graph.generatorVersion)) return 4;
   const tone = tones?.["bare-branch"];
   if (tone === "silver-rain") return 2;
   if (tone === "wild-cherry" || (!tone && graph.specimen)) return 1;
@@ -28,13 +39,37 @@ function field(nx: number, ny: number, random: Mulberry32) {
   };
 }
 
+// Older pine bark breaks into small irregular plates. Use a repeating
+// field of centres so a fissure can cross either edge of the stock map.
+function pinePlates(random: Mulberry32) {
+  const cols = 10, rows = 19;
+  const centres = Array.from({ length: cols * rows }, () => ({
+    x: .15 + .70 * random.next(), y: .15 + .70 * random.next(), tint: random.next() - .5,
+  }));
+  return (u: number, v: number) => {
+    const x = u * cols, y = v * rows, i = Math.floor(x), j = Math.floor(y);
+    let first = Infinity, second = Infinity, tint = 0;
+    for (let a = i - 1; a <= i + 1; a++) for (let b = j - 1; b <= j + 1; b++) {
+      const c = centres[(b + rows) % rows * cols + (a + cols) % cols];
+      const d = (a + c.x - x) ** 2 + (b + c.y - y) ** 2;
+      if (d < first) {
+        second = first;
+        first = d;
+        tint = c.tint;
+      } else second = Math.min(second, d);
+    }
+    return { gap: Math.sqrt(second) - Math.sqrt(first), tint };
+  };
+}
+
 // Bake a periodic circumference. Channels contain tone, height, pale tissue
 // and patina. There is no illumination in the map.
-function bake(silver:boolean) {
-  const random=new Mulberry32(silver ? 2765 : 5166);
+function bake(silver:boolean, pine=false) {
+  const random=new Mulberry32(pine ? 7198 : silver ? 2765 : 5166);
   const cloud=field(5,13,random), drift=field(9,18,random), flakes=field(17,52,random),
     scales=field(40,134,random), hair=field(113,470,random), long=field(48,31,random),
     scratches=field(125,137,random), line=field(9,340,random), split=field(21,15,random);
+  const plates = pine && pinePlates(random);
   const data=new Uint8Array(W*H*4);
   const marks=new Float32Array(W*H);
   // Interrupted lenticels with a dark opening and a slightly raised lower lip.
@@ -59,7 +94,16 @@ function bake(silver:boolean) {
     const fissure=fade((.20-Math.abs(split(s,t)+.08*fibre+.03*scratch))/.18)*fade((.35+d+.23*f)/.55);
     const grain=.045*fine+.06*grit+.045*scratch;
     let tone,height,light,patina;
-    if(silver){
+    if (plates) {
+      const { gap, tint } = plates(s+.007*f+.003*small+.0015*scratch, t+.005*f+.0015*small+.001*fine);
+      const edge = fade((.119+.038*fine-gap)/.10) * fade((.53+.56*f+.38*small+.34*d)/.79);
+      const chip = fade((.11-Math.abs(gap-.14))/.09) * fade((.4+small+.5*fibre)/.8);
+      const plate = .17*tint+.09*fibre+.07*f+.05*small+.07*d+.09*a;
+      tone=.51+plate+grain-.37*edge+.07*chip-.18*fissure;
+      height=.50+.53*plate+.56*grain-.31*edge+.11*chip-.16*fissure;
+      light=.23*chip+.13*fade((fibre+.4*f-.3)*3);
+      patina=fade((patch-.38)*3.1);
+    } else if(silver){
       const plate=.17*fibre+.07*f+.07*small+.13*d+.09*a;
       tone=.49+plate+grain-.40*fissure+.16*m;
       height=.51+.46*plate+.54*grain-.32*fissure+.19*m;
@@ -86,7 +130,7 @@ function bake(silver:boolean) {
   texture.needsUpdate=true;
   return texture;
 }
-let red:T.DataTexture, grey:T.DataTexture;
+let red:T.DataTexture, grey:T.DataTexture, pine:T.DataTexture;
 
 export function barkCoords(geometry:T.BufferGeometry, stations:readonly number[], cut:boolean, sides:number) {
   const n=stations.length, count=n*sides+2*(sides+1);
@@ -114,7 +158,7 @@ export function dressBark(mat:T.MeshStandardMaterial, seed:number, radius:number
     shader.uniforms.oldCut={value:old ? new T.Vector4(old.at,old.angle,old.halfLength,old.halfAngle) : new T.Vector4(-1,0,1,1)};
     shader.uniforms.barkStock={value:params};
     shader.uniforms.redMap={value:red??=bake(false)};
-    shader.uniforms.greyMap={value:grey??=bake(true)};
+    shader.uniforms.greyMap={value:mode.value===3 ? (pine??=bake(true,true)) : (grey??=bake(true))};
     shader.vertexShader="attribute vec4 barkFrame; varying vec4 vBark;\n"+shader.vertexShader
       .replace("#include <begin_vertex>","#include <begin_vertex>\nvBark=barkFrame;");
     shader.fragmentShader=`
@@ -125,7 +169,7 @@ export function dressBark(mat:T.MeshStandardMaterial, seed:number, radius:number
     `+shader.fragmentShader.replace("#include <color_fragment>",`#include <color_fragment>
       float relief=0., barkGloss=0.;
       if(barkMode>.5){
-        float silver=step(1.5,barkMode);
+        float silver=step(1.5,barkMode)*(1.-step(3.5,barkMode));
         float age=smoothstep(.009,.082,barkStock.z*(1.-.73*vBark.z/barkStock.w));
         vec2 coord=vec2(atan(vBark.y,vBark.x+1e-7)/6.2831853, vBark.z/(1.16+7.*barkStock.z))+barkStock.xy;
         vec2 dx=dFdx(coord),dy=dFdy(coord);
@@ -136,6 +180,19 @@ export function dressBark(mat:T.MeshStandardMaterial, seed:number, radius:number
         wood*=exp2(mottling*3.7);
         wood=mix(wood,mix(vec3(.285,.147,.085),vec3(.084,.108,.073),silver),tissue.a*(.36+.5*age));
         wood=mix(wood,mix(vec3(.39,.238,.142),vec3(.45,.398,.305),silver),tissue.b*(.57+.43*age));
+        if(barkMode>3.5){
+          // Keep the selected tint of each deciduous branch.
+          wood=diffuse*exp2((tissue.r-.42)*(2.4+1.7*age));
+          wood=mix(wood,vec3(.33,.214,.126),tissue.b*(.34+.42*age));
+          wood=mix(wood,vec3(.105,.112,.074),tissue.a*.58);
+        }else if(barkMode>2.5){
+          // Ash-grey plates on the leader, cinnamon on the young shoots.
+          wood=mix(vec3(.165,.079,.036),vec3(.112,.099,.084),smoothstep(.04,.64,age));
+          wood*=exp2((tissue.r-.46)*(1.55+3.1*age));
+          wood=mix(wood,vec3(.092,.122,.081),tissue.a*(.20+.64*age));
+          wood=mix(wood,vec3(.39,.322,.239),tissue.b*(.18+.74*age));
+          wood=mix(diffuse*exp2((textureGrad(redMap,coord,dx,dy).r-.42)*2.4),wood,.13+.87*smoothstep(.08,.48,age));
+        }
         // Irregular ridges at the foot of each side shoot. The folds use
         // local stock distance, including on the far side of a trial cut.
         float neck=vBark.z/barkStock.z+.29*vBark.x-.24*vBark.y+.20*(tissue.r-.5);
@@ -146,6 +203,7 @@ export function dressBark(mat:T.MeshStandardMaterial, seed:number, radius:number
         wood+=vec3(.038,.023,.012)*collar*pow(max(0.,fold),4.);
 
         relief=.00053*ridge+(tissue.g-.5)*(.0016+.0022*silver)*(.34+.66*age);
+        if(barkMode>2.5 && barkMode<3.5) relief*=.15+1.12*age;
         barkGloss=mix(.59,.83,silver)+.23*tissue.b+.09*tissue.a;
         if(oldCut.x>0.){
           // Dark, shrunken old centre with a raised, interrupted roll of living
@@ -176,7 +234,8 @@ export function dressBark(mat:T.MeshStandardMaterial, seed:number, radius:number
             wood*=1.-.38*boundary-.52*lip;
             wood+=roll*mix(vec3(.102,.042,.015),vec3(.103,.079,.049),silver)*(.66+.44*y+grain+.16*sin(x*9.+4.*y));
             relief+=.0012*roll-.0011*lip-.00128*heart-.00072*seam*heart+.00064*fleck*(1.-smoothstep(.89,1.29,r));
-            barkGloss=mix(barkGloss,.87,heart);
+            if(barkMode>2.5 && barkMode<3.5) relief*=.15+1.12*age;
+        barkGloss=mix(barkGloss,.87,heart);
           }
         }
         diffuseColor.rgb=wood*vColor.rgb;

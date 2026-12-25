@@ -1,3 +1,4 @@
+import { getGeneratorDefinition } from "../../src/core/materialCatalog.ts";
 import { WOOD_SIDES, oldCut } from "../../src/presentation/woodGrowth.ts";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -140,3 +141,40 @@ test("bark is local to the bowl and shared by the cut preview, leaving the origi
   studio.dispose();
   gallery.dispose();
 });
+
+for (const version of ["japanese-white-pine-v1", "one-branch-v1", "lobed-leaf-v1", "berry-twig-v1"])
+  test(version + " keeps grain at its original stations on an edited and reopened branch", () => {
+    const g = getGeneratorDefinition(version)!.generate("plant-1", 8278, vec3(0,.55,0));
+    const id = g.rootBranchId;
+    const root = g.branches.get(id)!;
+    const inspect = (graph: typeof g) => {
+      const studio = new ThreeStudio(null);
+      const group = studio.upsertGraph(graph);
+      const bark = group.children.filter(o => o.userData.branchId &&
+        (o as Mesh).geometry?.hasAttribute("barkFrame")) as Mesh[];
+      for (const o of bark) assert.ok(["trunk", "lateral", "twig"].includes(graph.branches.get(o.userData.branchId)!.kind));
+      const mesh = bark.find(o => o.userData.branchId === id)!;
+      const shader = { uniforms: {} as Record<string,{value:any}>, vertexShader:"", fragmentShader:"" };
+      (mesh.material as any).onBeforeCompile(shader,null);
+      const stock = shader.uniforms.barkStock.value.toArray();
+      assert.equal(shader.uniforms.barkMode.value, version === "japanese-white-pine-v1" ? 3 : 4);
+      studio.setBotanicalTones({"bare-branch":"silver-rain"});
+      assert.equal(shader.uniforms.barkMode.value, version === "japanese-white-pine-v1" ? 3 : 4);
+      const frames = Array.from(mesh.geometry.getAttribute("barkFrame").array);
+      studio.dispose();
+      return { stock, frames };
+    };
+    const original = inspect(g);
+    const stationDistance = root.activeLength * .44;
+    const bent = bendBranch(g, {branchId:id, stationDistance,
+      target:add(sampleBranch(root,stationDistance).position,vec3(.43,.12,-.3))});
+    assert.deepEqual(inspect(bent), original);
+    const trimmed = pruneBranch(bent, id, root.activeLength*.74);
+    const loaded = inspect(deserializePlantGraph(serializePlantGraph(trimmed)));
+    assert.deepEqual(loaded.stock, original.stock);
+    assert.equal(loaded.stock[3], root.activeLength);
+    assert.ok(loaded.frames.length < original.frames.length);
+    const beforeCut = (a: number[]) => a.filter((_, i) =>
+      a[i-i%4+3] === 0 && a[i-i%4+2] < root.activeLength * .6);
+    assert.deepEqual(beforeCut(loaded.frames), beforeCut(original.frames));
+  });

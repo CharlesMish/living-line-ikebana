@@ -5,7 +5,7 @@ import { silverPaper } from "./silverPaper.ts";
 import { BERRY_V2, BARE_V2, LEAFY_V2, FERN_V3, SILVER_V2 } from "../core/specimen.ts";
 import { berryFruit, dressFruit } from "./berryFruit.ts";
 import { WOOD_SIDES, grownWood, oldCut } from "./woodGrowth.ts";
-import { dressBark, barkCoords, barkMode } from "./bark.ts";
+import { dressBark, barkCoords, barkMode, isTimber } from "./bark.ts";
 import { createWhitePineTuftGeometry } from "./whitePineTuftGeometry.ts";
 import { createStarryHeadGeometry } from "./starryHeadGeometry.ts";
 import { createLanternBellGeometry } from "./lanternGeometry.ts";
@@ -936,6 +936,7 @@ export class ThreeStudio {
       depthWrite: !pending,
     });
     const bark = isBarkBranch(graph, branch) || graph.generatorVersion === "bare-branch-v1"
+      || (this.naturalSurfaces() && isTimber(graph, branch))
       ? { value: barkMode(graph, this.botanicalTones) } : undefined;
     if (["trunk", "lateral", "twig"].includes(branch.kind)) {
       (this.fiberSetters ??= new WeakMap()).set(material, installStemSurface(material, this.stemFibers, Boolean(bark) || isGreenStem(graph.generatorVersion)));
@@ -1385,7 +1386,7 @@ export class ThreeStudio {
     for (const [branchId, branch] of graph.branches) {
       let branchVisual = visual.branches.get(branchId);
       if (!branchVisual) {
-        const legacyLength = graph.generatorVersion === "bare-branch-v1"
+        const legacyLength = graph.generatorVersion === "bare-branch-v1" || (this.naturalSurfaces() && isTimber(graph, branch))
           ? (shapes ??= stemShapes(graph)).get(branch.id)?.stockLength : undefined;
         branchVisual = this.createBranchVisual(graph, branch, pending, legacyLength);
         visual.branches.set(branchId, branchVisual);

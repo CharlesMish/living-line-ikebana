@@ -626,6 +626,12 @@ history and tone. Changing tones never replaces geometry. New pruning exposes
 fresh wood and cannot spontaneously heal. These are presentation details with
 no graph, picking or gesture changes. See [the study](development/WINTER_WOOD.md).
 
+The natural surface pass gives Japanese white pine a plated leader and lighter
+shoots. Flowering branch, Lobed-leaf branch and v1 Berry twig carry grain over
+their selected wood tones. These surfaces use stock distance through the cut
+preview, a committed cut and a reload. The bark leaves petioles, pedicels,
+silhouettes, gesture targets and the existing Bare branch tone rules alone.
+
 ### Botanical tones (October 13)
 
 Studio offers named, material-specific tone choices. A setting applies to all

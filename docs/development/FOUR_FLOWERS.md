@@ -21,9 +21,17 @@ Try closing the tray, seating a low Japanese white pine to the left of centre an
 
 The original branch and bloom namespaces preserve fine surface variation. The zero-base records match the reference geometry. The table records the starting trio only. Further sprays use the same growth rule and four blooms per stem. The comparison shows the actual meshes with one shared scale under neutral light. Its reference view starts 15° off axis. Turns of 70° and 180° are relative to that view. The bowl keeps its own camera and lighting.
 
+## After the first three
+
+Try C, then A, then B. The tray should now read **E, F, D**. Look for a pair of low flowers on E, two arms of two on F, and a high pair on D. Turn the tray and look for a space you would leave open next to the pine. Taking the sprays in a different order may bring a different D. Letters identify offers in one working bowl. A specimen retains its own permanent key.
+
+For each vacancy, the florist considers up to 32 unseen sprays in seed order. It compares the arrangement of blossoms along the arms and the horizontal reach of the four stalk tips from the front and after a 70° turn. It favors a clear front view of paired blooms, a spread of at least one world unit in both views and room between the different silhouettes. If none meets every preference, the closest fit stays. The winning graph goes straight into the tray. The comparison never inspects how the player arranged the bowl.
+
+Existing study trays retain all three graphs and their old letters, even when two offers look very similar. Reloading an early study save derives its letters from the original sequence once. Saving stores them together with the graphs and cursor. Garden copies start a separate tray.
+
 ## Working rules
 
-- The opt-in working document carries three complete, unseated canonical graphs and the next stock seed. Reading, cancelling, bending, pruning or changing a view never calls a generator on an existing offer. Taking C leaves A and B where they were and supplies D on the right.
+- The opt-in working document carries three complete, unseated canonical graphs, their letters and the next unexamined stock seed. Reading, cancelling, bending, pruning or changing a view never calls a generator on an existing offer. Taking C leaves A and B where they were and supplies D on the right.
 - A valid seat assigns a local plant ID. The working save writes the bowl and replacement together. A failed autosave keeps the new pair in memory for Retry. A failed Undo keeps the prior committed state and its checkpoint intact.
 - Undo of insertion restores the full previous tray and leaves the successful seat count advanced. Remove leaves the replacement. Undo history, the selected card and comparison angle are session controls.
 - Garden owns the kept arrangement only. A new working copy starts with fresh offers, skipping identities already present. Fresh bowls start again at A, B, C. The public catalog still supplies v2 by default.
@@ -32,4 +40,4 @@ The original branch and bloom namespaces preserve fine surface variation. The ze
 
 Try C, inspect A, cancel, miss the pins, take A, Undo, reload, take B. Check part IDs, original lengths, flower positions and untouched tray slots. Cut one stalk and inspect its stub after saving, reopening and making a Garden copy. Check the two rings on Reed and Arching trailer, the ordinary Nodding flower control and both PNG outputs.
 
-The browser checks exercise desktop and emulated touch. The [phone card](../../tests/browser/PHONE_WEB_TEST_CARD.md) still applies to physical touch and Pencil. In particular, compare the card size, turn controls and visibility of a tall seated spray at large system text sizes.
+The [tray browser check](../../tests/browser/four-flowers.mjs) turns the sprays, changes orientation and text size, and verifies the studio lens and working document across Undo and reload. The browser checks exercise desktop and emulated touch. The [phone card](../../tests/browser/PHONE_WEB_TEST_CARD.md) still applies to physical touch and Pencil. In particular, compare the card size, turn controls and visibility of a tall seated spray at large system text sizes.

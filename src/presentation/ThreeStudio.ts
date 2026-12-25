@@ -1705,10 +1705,12 @@ export class ThreeStudio {
 
   private canvasCssSize() {
     if (!this.canvas) throw new Error("A display group has no canvas.");
-    const rect = this.canvas!.getBoundingClientRect();
+    // Render at layout size even during a temporary CSS transform. Pointer
+    // projection still uses the displayed rect when mapping client positions.
+    const rect = this.canvas.getBoundingClientRect();
     return {
-      width: Math.max(1, Math.round(rect.width || this.canvas.clientWidth || 1)),
-      height: Math.max(1, Math.round(rect.height || this.canvas.clientHeight || 1)),
+      width: Math.max(1, Math.round(this.canvas.clientWidth || rect.width || 1)),
+      height: Math.max(1, Math.round(this.canvas.clientHeight || rect.height || 1)),
     };
   }
 

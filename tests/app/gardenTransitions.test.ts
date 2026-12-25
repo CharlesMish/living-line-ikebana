@@ -471,7 +471,8 @@ test("Four Flowers saves a single revision through C, cancel A, miss A, A, Undo,
   const save = app.store.save;
   app.store.save = () => false;
   assert.equal(app.coordinator.commandUndo().ok,false);
-  assert.equal(app.tray.slots[0].seed,30001);
+  assert.deepEqual(app.tray, JSON.parse(items.get("flowers")!).flowerTray);
+  assert.deepEqual(app.tray.letters, [5,2,4]);
   app.store.save = save;
   assert.equal(app.coordinator.commandUndo().ok,true);
   app.store = open();

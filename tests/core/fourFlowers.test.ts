@@ -72,12 +72,14 @@ test("four blooms on individual stalks across seeds, bending and all one-flower 
 test("dealing C preserves A and B, skips occupied seeds in copied bowls and leaves Forms alone", () => {
   const t = freshFlowers(), c = reserveFlower(t,2,1).graph;
   const next = takeFlower(t,c,[c]);
-  assert.deepEqual(next.slots.map(g=>flowerLabel(g.seed)), ["A","B","D"]);
+  assert.deepEqual(next.slots.map((_, i) => flowerLabel(next, i)), ["A","B","D"]);
   assert.strictEqual(next.slots[0], t.slots[0]);
   assert.strictEqual(next.slots[1], t.slots[1]);
   const d = reserveFlower(next,2,2).graph;
   const copy = freshFlowers([write(c),write(d)]);
-  assert.deepEqual(copy.slots.map(g=>g.seed), [1842,1879,30001]);
+  assert.deepEqual(copy.slots.slice(0, 2), t.slots.slice(0, 2));
+  assert.ok(copy.slots.every(g => g.seed !== c.seed && g.seed !== d.seed));
+  assert.deepEqual(copy.letters, [1, 2, 4]);
   const wood = new WoodStock(base);
   const before = wood.offer("reach");
   wood.follow([c,d]);
@@ -122,8 +124,60 @@ test("an imported bowl near the end of the seed range still has three distinct o
   const tray = { ...freshFlowers(), nextSeed: 0xffffffff };
   const a = reserveFlower(tray, 0, 1).graph;
   const next = takeFlower(tray, a, [a]);
-  assert.equal(next.slots[0].seed,0xffffffff);
+  assert.ok(next.nextSeed >= 30000 && next.nextSeed < 30032);
   const b = reserveFlower(next, 1, 2).graph;
   const after = takeFlower(next, b, [a,b]);
-  assert.deepEqual(readFlowers(json(after),[write(a),write(b)]).slots.map(g=>g.seed), [0xffffffff,30000,2286]);
+  assert.deepEqual(readFlowers(json(after), [write(a), write(b)]), json(after));
+  assert.equal(new Set(after.slots.map(g => g.seed)).size, 3);
+  assert.deepEqual(after.letters, [4, 5, 3]);
+});
+
+test("early study trays keep their existing offers and labels, including lookalikes", () => {
+  const old = {
+    slots: [30001, 1879, 30000].map(seed => write(createBlossomSprayV3("unseated", seed, base))),
+    nextSeed: 30002,
+  };
+  const tray = readFlowers(json(old), []);
+  assert.deepEqual(tray, { ...old, letters: [5, 2, 4] });
+  const b = reserveFlower(tray, 1, 7).graph;
+  const after = takeFlower(tray, b, [b]);
+  assert.deepEqual(after.letters, [5, 6, 4]);
+  assert.deepEqual(after.slots[0], old.slots[0]);
+  assert.deepEqual(after.slots[2], old.slots[2]);
+  for (const letters of [null, [5,2], [5,2,5], [1,2,4], [5,3,4], [5,2,4.1]]) {
+    assert.throws(() => readFlowers({ ...old, letters }, []));
+  }
+});
+
+test("the second tray varies the groupings and reach after each possible order of A, B and C", () => {
+  for (const order of ["012", "021", "102", "120", "201", "210"]) {
+    let tray = freshFlowers();
+    const bowl = [];
+    for (const choice of order) {
+      const slot = Number(choice);
+      const placed = reserveFlower(tray, slot, bowl.length + 1).graph;
+      bowl.push(placed);
+      const next = takeFlower(tray, placed, bowl);
+      for (let i = 0; i < 3; i++) if (i !== slot) {
+        assert.strictEqual(next.slots[i], tray.slots[i]);
+        assert.equal(next.letters[i], tray.letters[i]);
+      }
+      const layouts = next.slots.map(g => g.branches.filter(b => b.kind === "lateral")
+        .map(arm => g.branches.filter(b => b.parentId === arm.id).length).join(""));
+      assert.equal(new Set(layouts).size, 3, order + " " + layouts);
+      const incoming = next.slots[slot];
+      for (const degrees of [15, 85]) {
+        const angle = degrees * Math.PI / 180;
+        const reach = incoming.branches.filter(b => b.kind === "pedicel").map(b => {
+          const p = b.points.at(-1)!;
+          return p.x * Math.cos(angle) - p.z * Math.sin(angle);
+        });
+        assert.ok(Math.max(...reach) - Math.min(...reach) >= 1, order + " " + incoming.seed);
+      }
+      const restored = readFlowers(json(tray), bowl.slice(0, -1).map(write));
+      assert.deepEqual(json(takeFlower(restored, placed, bowl)), json(next));
+      tray = readFlowers(json(next), bowl.map(write));
+    }
+    assert.deepEqual([...tray.letters].sort(), [4,5,6]);
+  }
 });

@@ -136,3 +136,19 @@ test("an inset change within the reference share does not change the projection 
     assert.equal(h.saves.length, 1);
   } finally { h.restore(); }
 });
+
+test("the open florist’s tray does not shrink the studio lens during a viewport measurement", () => {
+  const h = lensedAimHarness();
+  try {
+    const before = h.studio.getStageLens();
+    h.app.flowers = {};
+    h.app.ui.studio = { getBoundingClientRect: () => ({ top: 0 }) };
+    h.app.canvas = h.studio.canvas = {
+      clientWidth: 390, clientHeight: 844,
+      getBoundingClientRect: () => ({ top: 253, width: 319.8, height: 692.08 }),
+    };
+    h.app.measureStage();
+    assert.deepEqual(h.studio.getStageLens(), before);
+    assert.equal(h.saves.length, 0);
+  } finally { h.restore(); }
+});

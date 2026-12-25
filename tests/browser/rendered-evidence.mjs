@@ -25,6 +25,7 @@ import { checkSilverSeedAnatomy } from "./silver-seed-anatomy.mjs";
 import { checkTourCutout } from "./studio-tour-cutout.mjs";
 import { checkRenderingEfficiency } from "./render-efficiency.mjs";
 import { checkPairedBend } from "./paired-bend.mjs";
+import { checkFourFlowers } from "./four-flowers.mjs";
 
 if (process.env.IKEBANA_RENDER_EVIDENCE !== "1") {
   console.log("SKIP rendered evidence (set IKEBANA_RENDER_EVIDENCE=1 to enable)");
@@ -355,6 +356,7 @@ try {
   const tourURL = new URL(baseURL); tourURL.searchParams.set("test", "1");
   record.studioTourCutout = await checkTourCutout({ browser, baseURL: tourURL.href });
   record.pairedBend = await checkPairedBend({ browser, baseURL });
+  record.fourFlowers = await checkFourFlowers({ browser, baseURL });
   record.renderingEfficiency = await checkRenderingEfficiency({ browser, baseURL, output });
   record.violetCuttings = await checkVioletCuttings({ browser, baseURL, output });
   record.gardenVisit = await checkGardenVisit({ browser, baseURL, output, cases });

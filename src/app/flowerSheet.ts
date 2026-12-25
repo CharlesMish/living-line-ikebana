@@ -72,16 +72,16 @@ export class FlowerSheet {
   }
 
   private draw() {
-    const { slots } = this.tray();
+    const tray = this.tray();
     for (const button of this.dialog.querySelectorAll<HTMLButtonElement>("[data-angle]")) {
       button.setAttribute("aria-pressed", String(Number(button.dataset.angle) === this.angle));
     }
     this.dialog.querySelector("#flower-original")!.setAttribute("aria-pressed", String(this.slot === undefined));
     for (const [i, button] of this.dialog.querySelectorAll<HTMLButtonElement>("[data-flower]").entries()) {
-      const graph = slots[i];
+      const graph = tray.slots[i];
       const counts = graph.branches.filter(b => b.kind === "lateral").map(arm =>
         graph.branches.filter(b => b.parentId === arm.id).length);
-      const label = flowerLabel(graph.seed);
+      const label = flowerLabel(tray, i);
       button.querySelector("span")!.textContent = label;
       button.setAttribute("aria-label", "Spray " + label + ". Flowers from low to high, " + counts.join(", "));
       button.setAttribute("aria-pressed", String(i === this.slot));
@@ -99,11 +99,13 @@ export class FlowerSheet {
       if (name.dataset.flower) this.source.replaceChildren(this.original.content.cloneNode(true));
       return;
     }
-    const graph = this.tray().slots[this.slot];
-    const stamp = graph.specimen!.key + "/" + (this.tones()?.["blossom-spray"] ?? "natural");
+    const tray = this.tray();
+    const graph = tray.slots[this.slot];
+    const label = flowerLabel(tray, this.slot);
+    const stamp = label + "/" + graph.specimen!.key + "/" + (this.tones()?.["blossom-spray"] ?? "natural");
     if (name.dataset.flower === stamp) return;
     name.dataset.flower = stamp;
-    name.textContent = "Spray " + flowerLabel(graph.seed);
+    name.textContent = "Spray " + label;
     const icon = document.createElement("img");
     icon.alt = "";
     icon.className = "wood-profile";

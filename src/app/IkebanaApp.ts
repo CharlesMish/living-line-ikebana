@@ -2153,7 +2153,9 @@ export class IkebanaApp {
   private measureStage() {
     if (this.disposed) return;
     const chrome = this.root.querySelector<HTMLElement>(".top-chrome");
-    const canvas = this.canvas.getBoundingClientRect();
+    // The open tray repositions the canvas visually. Measure its fixed host
+    // so even a rotation or a late font load keeps the same studio lens.
+    const canvas = (this.flowers ? this.ui.studio : this.canvas).getBoundingClientRect();
     const inset = Math.max(0, chrome ? chrome.getBoundingClientRect().bottom - canvas.top : 0);
     if (this.studio.stageTopInsetChangesProjection(inset)
       && (this.placeArm || this.gesture || this.coordinator.getDebugState().active)) {

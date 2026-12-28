@@ -1393,3 +1393,9 @@ noscript {
 @media (max-width: 380px) {
   #green-families:not([hidden]) + .wood-options strong { font-size: .9rem; overflow-wrap: anywhere; }
 }
+
+/* curator 2026-12-28: subtle blossom-tinted stem stroke on the Living Line mark */
+.wordmark-mark {
+  color: var(--blossom);
+  border-left-width: 1.5px;
+}

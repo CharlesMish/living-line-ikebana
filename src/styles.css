@@ -1393,3 +1393,13 @@ noscript {
 @media (max-width: 380px) {
   #green-families:not([hidden]) + .wood-options strong { font-size: .9rem; overflow-wrap: anywhere; }
 }
+
+/* curator 2026-12-28: softer warm washi top rail with inner highlight */
+.top-chrome {
+  background: rgba(248, 245, 238, 0.94);
+  border-color: rgba(52, 57, 46, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 8px 28px rgba(50, 45, 32, 0.09);
+}
+.view-toggle {
+  border-color: rgba(52, 57, 46, 0.13);
+}
